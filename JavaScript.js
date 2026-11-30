@@ -811,7 +811,7 @@ console.log('[AUTO] Atualização executada. Aba ativa:', abaAtiva.id);
       console.error('Atualização automática:', erro);
     }
 
-  }, 5000);
+  }, 2000);
 }
 
 
