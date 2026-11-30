@@ -1385,6 +1385,7 @@ function obterTokenDispositivo() {
 // ==========================================
 
 async function registrarTokenFCMAndroid() {
+console.log('INICIO REGISTRO FCM');
 
   if (!USUARIO || USUARIO.perfil !== 'entregador') {
     return;
