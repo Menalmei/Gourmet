@@ -1387,9 +1387,9 @@ function obterTokenDispositivo() {
 async function registrarTokenFCMAndroid() {
 console.log('INICIO REGISTRO FCM');
 
-  if (!USUARIO || USUARIO.perfil !== 'entregador') {
-    return;
-  }
+  if (!USUARIO || USUARIO.perfil !== 'courier') {
+  return;
+}
 
   // Tenta aguardar o token FCM ficar disponível no Android
   for (let tentativa = 0; tentativa < 15; tentativa++) {
