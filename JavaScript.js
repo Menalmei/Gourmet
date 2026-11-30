@@ -15,9 +15,12 @@ let categoriaEntregaAtiva = 'aguardando';
 const $ = id => document.getElementById(id);
 
 
+
 async function chamarServidor(funcao, ...args) {
+  let resposta;
+
   try {
-    const resposta = await fetch(API_URL, {
+    resposta = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "text/plain;charset=utf-8"
@@ -28,21 +31,28 @@ async function chamarServidor(funcao, ...args) {
       })
     });
 
-    const dados = await resposta.json();
-
-    if (!dados.sucesso) {
-      throw new Error(dados.erro || "Erro ao executar operação.");
-    }
-
-    return dados.resultado;
-
   } catch (erro) {
     console.error("Erro na comunicação:", erro);
-    throw new Error(
-      "Falha ao conectar com o servidor: " + erro.message
-    );
+    throw new Error("Falha de conexão com o servidor. Verifique sua internet.");
   }
+
+  let dados;
+
+  try {
+    dados = await resposta.json();
+
+  } catch (erro) {
+    console.error("Resposta inválida:", erro);
+    throw new Error("O servidor retornou uma resposta inválida.");
+  }
+
+  if (!dados.sucesso) {
+    throw new Error(dados.erro || "Erro ao executar operação.");
+  }
+
+  return dados.resultado;
 }
+
 
 
 function moeda(valor) {
@@ -995,7 +1005,8 @@ async function alterarStatusEntregador(id, ativo) {
 
 
 
-window.addEventListener('load',async()=>{
+
+window.addEventListener('load', async () => {
 
   if (!TOKEN) {
     criarTelaLogin();
@@ -1006,25 +1017,47 @@ window.addEventListener('load',async()=>{
   try {
 
     USUARIO = await chamarServidor(
-      'apiValidarSessao',TOKEN
+      'apiValidarSessao', TOKEN
     );
 
     controlarTela(true);
     prepararPainel();
 
-  } catch(e) {
+  } catch (e) {
 
-    TOKEN = '';
-    USUARIO = null;
+    console.error('Erro ao recuperar sessão:', e);
 
-    localStorage.removeItem('menalmei_token');
+    // Só apagar o token se o servidor confirmar
+    // que a sessão realmente não existe ou expirou.
+    const erro = String(e.message || '').toLowerCase();
 
-    criarTelaLogin();
-    controlarTela(false);
+    const sessaoInvalida =
+      erro.includes('sessão encerrada') ||
+      erro.includes('sessão expirada');
+
+    if (sessaoInvalida) {
+
+      TOKEN = '';
+      USUARIO = null;
+
+      localStorage.removeItem('menalmei_token');
+
+      criarTelaLogin();
+      controlarTela(false);
+
+    } else {
+
+      // Preserva o token em caso de falha de conexão.
+      criarTelaLogin();
+      controlarTela(false);
+
+      aviso('Não foi possível conectar ao servidor. Tente novamente sem precisar fazer login novamente.');
+    }
 
   }
 
 });
+
 
 
 async function excluirEntregador(id) {
