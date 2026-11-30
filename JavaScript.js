@@ -144,12 +144,20 @@ function criarTelaLogin() {
   controlarTela(false);
 }
 
+
 function controlarTela(logado) {
   document.querySelectorAll('header,main,footer')
-    .forEach(el=>el.style.display=logado?'':'none');
+    .forEach(el => {
+      el.style.display = logado ? '' : 'none';
+    });
 
-  $('loginScreen').style.display=logado?'none':'flex';
+  const telaLogin = $('loginScreen');
+
+  if (telaLogin) {
+    telaLogin.style.display = logado ? 'none' : 'flex';
+  }
 }
+
 
 async function fazerLogin(evento) {
   evento.preventDefault();
