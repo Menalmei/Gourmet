@@ -212,25 +212,24 @@ async function sair() {
 async function prepararPainel() {
 
   registrarTokenFCMAndroid();
+  iniciarNeveNatal();
 
-  const topo = document.querySelector('.topbar');
+    const areaUsuario = $('userArea');
 
-  if (!$('logoutButton')) {
-    topo.insertAdjacentHTML('beforeend',`
-      <div style="display:flex;gap:10px;align-items:center">
-        <span id="usuarioAtual"
-          style="font-size:12px;color:#fff"></span>
-        <button id="logoutButton"
-          style="background:#765087;color:white"
-          onclick="sair()">Sair</button>
+  if (areaUsuario) {
+    areaUsuario.innerHTML = `
+      <div class="user-info">
+        <span class="user-name">${escapar(USUARIO.nome)}</span>
+        <span class="user-role">
+          ${USUARIO.perfil === 'admin' ? 'Administrador' : 'Entregador'}
+        </span>
       </div>
-    `);
-  }
 
-  $('usuarioAtual').textContent =
-    USUARIO.nome + (USUARIO.perfil==='admin'
-      ? ' • Administrador'
-      : ' • Entregador');
+      <button id="logoutButton" class="logout-button" onclick="sair()">
+        Sair
+      </button>
+    `;
+  }
 
   const admin = USUARIO.perfil === 'admin';
 
@@ -1460,4 +1459,42 @@ console.log('INICIO REGISTRO FCM');
   }
 
   console.log('Token FCM ainda não disponível.');
+}
+
+
+/* =================================
+   MENALMEI DELIVERY - NEVE DE NATAL
+================================= */
+
+function iniciarNeveNatal() {
+  const areaNeve = document.getElementById('christmasSnow');
+
+  if (!areaNeve || areaNeve.dataset.iniciado === 'sim') {
+    return;
+  }
+
+  // Respeita a preferência do aparelho por menos animações
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+
+  areaNeve.dataset.iniciado = 'sim';
+
+  const quantidade = window.innerWidth <= 700 ? 18 : 35;
+  const flocos = ['❄', '❅', '❆'];
+
+  for (let i = 0; i < quantidade; i++) {
+    const floco = document.createElement('span');
+
+    floco.className = 'snowflake';
+    floco.textContent = flocos[Math.floor(Math.random() * flocos.length)];
+
+    floco.style.left = Math.random() * 100 + '%';
+    floco.style.fontSize = (8 + Math.random() * 10) + 'px';
+    floco.style.opacity = (0.25 + Math.random() * 0.55).toFixed(2);
+    floco.style.animationDuration = (9 + Math.random() * 12) + 's';
+    floco.style.animationDelay = (-Math.random() * 20) + 's';
+
+    areaNeve.appendChild(floco);
+  }
 }
