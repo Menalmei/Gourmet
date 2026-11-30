@@ -192,6 +192,9 @@ async function sair() {
 ========================================== */
 
 async function prepararPainel() {
+
+  registrarTokenFCMAndroid();
+
   const topo = document.querySelector('.topbar');
 
   if (!$('logoutButton')) {
@@ -1354,4 +1357,65 @@ function alternarMenuMais() {
 
   menu.classList.toggle('hidden');
 
+}
+
+// ==========================================
+// MENALMEI DELIVERY - TOKEN FCM ANDROID
+// ==========================================
+
+function obterTokenDispositivo() {
+    try {
+        if (window.Android && typeof window.Android.obterTokenFCM === "function") {
+            const token = window.Android.obterTokenFCM();
+
+            if (token) {
+                console.log("Token FCM recebido do Android");
+                return token;
+            }
+        }
+    } catch (erro) {
+        console.error("Erro ao obter token FCM:", erro);
+    }
+
+    return null;
+}
+
+// ==========================================
+// MENALMEI DELIVERY - REGISTRO FCM NO SERVIDOR
+// ==========================================
+
+async function registrarTokenFCMAndroid() {
+
+  if (!USUARIO || USUARIO.perfil !== 'entregador') {
+    return;
+  }
+
+  // Tenta aguardar o token FCM ficar disponível no Android
+  for (let tentativa = 0; tentativa < 15; tentativa++) {
+
+    const tokenFCM = obterTokenDispositivo();
+
+    if (tokenFCM) {
+
+      try {
+        await chamarServidor(
+          'apiRegistrarTokenFCM',
+          TOKEN,
+          tokenFCM
+        );
+
+        console.log('Dispositivo registrado para notificações.');
+
+        return;
+
+      } catch (erro) {
+        console.error('Erro ao registrar token FCM:', erro);
+        return;
+      }
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+
+  console.log('Token FCM ainda não disponível.');
 }
