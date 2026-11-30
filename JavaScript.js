@@ -791,6 +791,7 @@ function iniciarAtualizacaoAutomatica() {
     );
 
     if (!abaAtiva) return;
+console.log('[AUTO] Atualização executada. Aba ativa:', abaAtiva.id);
 
     try {
       if (abaAtiva.id === 'inicio') {
@@ -798,8 +799,9 @@ function iniciarAtualizacaoAutomatica() {
       }
 
       if (abaAtiva.id === 'entregas') {
-        await carregarEntregas();
-      }
+  await carregarEntregas();
+  await atualizarPainel();
+}
 
       if (abaAtiva.id === 'fechamento') {
         await carregarFechamento();
