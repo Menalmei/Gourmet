@@ -176,10 +176,37 @@
 
     </section>
 
-    <section id="entregas" class="tab-content hidden">
+    
+<section id="entregas" class="tab-content hidden">
 
-      <div class="section-title">
+  <!-- CABEÇALHO DE ENTREGAS -->
+  <div class="section-title entregas-header">
+    <h2>Entregas</h2>
+
+    <button type="button"
+            class="btn-nova-entrega"
+            onclick="abrirNovaEntrega()"
+            aria-label="Cadastrar nova entrega">
+      +
+    </button>
+  </div>
+
+  <!-- MODAL NOVA ENTREGA -->
+  <div id="novaEntregaModal" class="nova-entrega-modal hidden">
+
+    <div class="nova-entrega-overlay"
+         onclick="fecharNovaEntrega()"></div>
+
+    <div class="nova-entrega-conteudo">
+
+      <div class="nova-entrega-cabecalho">
         <h2>Nova entrega</h2>
+
+        <button type="button"
+                class="btn-fechar-modal"
+                onclick="fecharNovaEntrega()">
+          ×
+        </button>
       </div>
 
       <div class="panel">
@@ -203,11 +230,11 @@
               </select>
             </div>
 
-	<div class="field">
-  		<label>Localizador do pedido</label>
-  		<input id="localizador"
-         		placeholder="Código do pedido na plataforma">
-	</div>
+            <div class="field">
+              <label>Localizador do pedido</label>
+              <input id="localizador"
+                     placeholder="Código do pedido na plataforma">
+            </div>
 
             <div class="field full">
               <label>Endereço completo</label>
@@ -252,6 +279,10 @@
         </form>
 
       </div>
+
+    </div>
+  </div>
+
 
       <div class="section-title">
   <h2>Pedidos cadastrados</h2>

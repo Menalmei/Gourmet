@@ -381,13 +381,19 @@ async function salvarEntrega(evento) {
   try {
     await chamarServidor('apiCriarEntrega',TOKEN,dados);
 
-    aviso('Entrega cadastrada com sucesso!');
+    mostrarNotificacaoStatus('Entrega cadastrada com sucesso!', true);
 
-    $('deliveryForm').reset();
-    calcularTaxa();
+setTimeout(() => {
+  ocultarNotificacaoStatus();
+}, 2500);
 
-    await carregarEntregas();
-    await atualizarPainel();
+fecharNovaEntrega();
+
+$('deliveryForm').reset();
+calcularTaxa();
+
+await carregarEntregas();
+await atualizarPainel();
 
   } catch(e) {
     aviso(e.message);
@@ -1582,7 +1588,7 @@ function fecharDetalhesEntrega() {
   if (modal) modal.remove();
 }
 
-function mostrarNotificacaoStatus(mensagem) {
+function mostrarNotificacaoStatus(mensagem, sucesso = false) {
   const antiga = $('notificacaoStatus');
   if (antiga) antiga.remove();
 
@@ -1606,8 +1612,8 @@ function mostrarNotificacaoStatus(mensagem) {
       transition:all 0.35s ease;
       pointer-events:none;
     ">
-      <i class="fa-solid fa-spinner fa-spin"
-         style="font-size:20px;color:#b58acb;"></i>
+      <i class="fa-solid ${sucesso ? 'fa-check' : 'fa-spinner fa-spin'}"
+   style="font-size:22px;color:${sucesso ? '#70d69a' : '#b58acb'};"></i>
 
       <span style="font-size:14px;font-weight:600;">
         ${mensagem}
@@ -2048,10 +2054,14 @@ async function excluirEntrega(id) {
   try {
     await chamarServidor('apiExcluirEntrega', TOKEN, id);
 
-    aviso('Pedido excluído com sucesso!');
+    mostrarNotificacaoStatus('Pedido excluído com sucesso!', true);
 
-    await carregarEntregas();
-    await atualizarPainel();
+setTimeout(() => {
+  ocultarNotificacaoStatus();
+}, 2500);
+
+await carregarEntregas();
+await atualizarPainel();
 
   } catch (e) {
     aviso(e.message);
@@ -2879,3 +2889,37 @@ function iniciarNeveNatal() {
     areaNeve.appendChild(floco);
   }
 }
+
+
+// =====================================
+// MODAL - NOVA ENTREGA
+// =====================================
+
+function abrirNovaEntrega() {
+  const modal = document.getElementById('novaEntregaModal');
+
+  if (!modal) return;
+
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  setTimeout(() => {
+    document.getElementById('cliente')?.focus();
+  }, 200);
+}
+
+function fecharNovaEntrega() {
+  const modal = document.getElementById('novaEntregaModal');
+
+  if (!modal) return;
+
+  modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+// Fechar modal com ESC
+document.addEventListener('keydown', function(event) {
+  if (event.key === 'Escape') {
+    fecharNovaEntrega();
+  }
+});
