@@ -887,3 +887,129 @@ footer {
   animation: menalmeiAvancarProgresso 600ms ease-out forwards;
 }
 
+
+
+/* =====================================
+   MENU MOBILE MODERNO - MENALMEI
+===================================== */
+
+@media (max-width: 700px) {
+
+  .mobile-navigation {
+    position: fixed;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 12px;
+    width: calc(100% - 24px);
+
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+
+    padding: 9px 7px;
+
+    background: rgba(48, 40, 32, 0.97);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 22px;
+
+    box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+
+    z-index: 9999;
+  }
+
+  .mobile-nav-button {
+    flex: 1;
+    min-width: 0;
+    min-height: 62px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 4px;
+
+    padding: 5px 3px;
+
+    background: transparent;
+    color: #CBBEB2;
+
+    border: none;
+    border-radius: 15px;
+
+    font-size: 10px;
+    font-weight: 600;
+
+    transition:
+      background 0.25s ease,
+      color 0.25s ease,
+      transform 0.2s ease;
+  }
+
+  .mobile-nav-icon {
+    width: 39px;
+    height: 32px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 21px;
+    line-height: 1;
+
+    border-radius: 11px;
+
+    transition:
+      background 0.25s ease,
+      color 0.25s ease,
+      transform 0.25s ease;
+  }
+
+  /* ABA SELECIONADA */
+  .mobile-nav-button.active {
+    background: transparent;
+    color: #D9B9E5;
+  }
+
+  .mobile-nav-button.active .mobile-nav-icon {
+    background: linear-gradient(135deg, #765087, #624071);
+    color: #FFFFFF;
+
+    box-shadow: 0 3px 10px rgba(118,80,135,0.35);
+
+    transform: translateY(-2px);
+  }
+
+  /* TOQUE NOS BOTÕES */
+  .mobile-nav-button:active {
+    transform: scale(0.94);
+  }
+
+  /* MENU MAIS */
+  .menu-mais-mobile {
+    bottom: calc(95px + env(safe-area-inset-bottom));
+    right: 14px;
+
+    background: #302820;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+
+    box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+
+    padding: 12px;
+  }
+
+  .mobile-more-button {
+    background: #493C32;
+    color: #FFFFFF;
+    border-radius: 11px;
+  }
+
+  /* ESPAÇO PARA NÃO COBRIR O CONTEÚDO */
+  body {
+    padding-bottom: 115px;
+  }
+}
+

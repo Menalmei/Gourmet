@@ -110,12 +110,30 @@
     <span>Início</span>
   </button>
 
-  <button class="mobile-nav-button"
-          onclick="abrirAba('entregas',this)"
-          data-aba="entregas">
-    <span class="mobile-nav-icon">🛵</span>
-    <span>Entregas</span>
-  </button>
+  
+<button class="mobile-nav-button"
+        onclick="abrirAba('entregas',this)"
+        data-aba="entregas">
+  <span class="mobile-nav-icon">
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="25" height="25"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.7"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+      <circle cx="5.5" cy="17.5" r="2.5"/>
+      <circle cx="18.5" cy="17.5" r="2.5"/>
+      <path d="M8 17.5h5l-2.5-6H7l-2 6"/>
+      <path d="M10.5 11.5h4l2 3.5h-5"/>
+      <path d="M14.5 11.5l1.5-2h2"/>
+      <path d="M8 11.5H6"/>
+    </svg>
+  </span>
+  <span>Entregas</span>
+</button>
+
 
   <button class="mobile-nav-button"
           onclick="abrirAba('fechamento',this)"
