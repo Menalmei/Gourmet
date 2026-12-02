@@ -311,7 +311,7 @@ function calcularTaxa() {
 ========================================== */
 
 
-function abrirAba(nome,botao) {
+async function abrirAba(nome,botao) {
 
   document.querySelectorAll('.tab-content')
     .forEach(el=>el.classList.add('hidden'));
@@ -343,7 +343,10 @@ function abrirAba(nome,botao) {
   }
 
   if (nome==='inicio') atualizarPainel();
-  if (nome==='entregas') carregarEntregas();
+  if (nome === 'entregas') {
+  await carregarEntregadores();
+  await carregarEntregas();
+  }
   if (nome==='fechamento') carregarFechamento();
   if (nome==='gerenciar') carregarGerenciamento();
   if (nome==='configuracoes') carregarConfiguracoes();
@@ -398,12 +401,53 @@ async function salvarEntrega(evento) {
    LISTA DE ENTREGAS
 ========================================== */
 
+window.menalmeiEntregasExpandidas =
+  window.menalmeiEntregasExpandidas || new Set();
+
+
+function alternarEntregaExpandida(id) {
+  const abertas = window.menalmeiEntregasExpandidas;
+
+  const abrir = !abertas.has(id);
+
+  if (abrir) {
+    abertas.add(id);
+  } else {
+    abertas.delete(id);
+  }
+
+  const detalhes = document.getElementById(
+    `detalhesEntrega-${id}`
+  );
+
+  const seta = document.getElementById(
+    `setaEntrega-${id}`
+  );
+
+  if (detalhes) {
+    detalhes.style.display = abrir ? 'block' : 'none';
+  }
+
+  if (seta) {
+    seta.style.transform = abrir
+      ? 'rotate(180deg)'
+      : 'rotate(0deg)';
+  }
+}
+
+
 
 async function carregarEntregas() {
+
+  if (window.menalmeiAnimacaoEmAndamento) return;
+
   try {
+
     const entregas = await chamarServidor(
       'apiListarEntregas',TOKEN
     );
+
+if (window.menalmeiAnimacaoEmAndamento) return;
 
     const lista = $('deliveryList');
 
@@ -459,6 +503,88 @@ if (!entregasFiltradas.length) {
 }
 
     lista.innerHTML = entregasFiltradas.map(e=>{
+
+
+// CARD COMPACTO PARA PEDIDOS CONCLUÍDOS
+if (e.status === 'Entregue') {
+  const entregadorNome = ENTREGADORES.find(
+    x => x.id === e.entregadorID
+  )?.nome || 'Entregador';
+
+  return `
+    <article
+      class="delivery-card"
+      onclick="abrirDetalhesEntrega('${escapar(e.id)}')"
+      style="
+        padding:12px 14px;
+        border-left:5px solid #2E7D32;
+        margin-bottom:10px;
+        cursor:pointer;
+      "
+    >
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+      ">
+        <strong>${escapar(e.cliente)}</strong>
+        <span class="pill done">Entregue</span>
+      </div>
+
+      <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-top:8px;
+        font-size:13px;
+        color:#777;
+        gap:8px;
+      ">
+        <span>
+          ${escapar(e.origem || 'Outro')}
+          •
+          ${escapar(entregadorNome)}
+        </span>
+
+        <span>
+          <i class="fa-regular fa-clock"></i>
+          ${escapar(e.horaAtualizacao || '--:--')}
+        </span>
+      </div>
+
+      <!-- PROGRESSO VISUAL CONCLUÍDO -->
+      <div style="
+        display:flex;
+        gap:5px;
+        margin-top:13px;
+      ">
+        <div style="
+          height:4px;
+          flex:1;
+          background:#2E7D32;
+          border-radius:5px;
+        "></div>
+
+        <div style="
+          height:4px;
+          flex:1;
+          background:#2E7D32;
+          border-radius:5px;
+        "></div>
+
+        <div style="
+          height:4px;
+          flex:1;
+          background:#2E7D32;
+          border-radius:5px;
+        "></div>
+      </div>
+
+    </article>
+  `;
+}
+
       const entregador = ENTREGADORES.find(
         x=>x.id===e.entregadorID
       );
@@ -521,6 +647,655 @@ if (e.status === 'Saiu para entrega') {
   </button>
 ` : '';
 
+
+// CARD MODERNO EXPANSÍVEL PARA PEDIDOS AGUARDANDO
+if (e.status === 'Aguardando') {
+
+  const expandida =
+    window.menalmeiEntregasExpandidas.has(e.id);
+
+  return `
+    <article
+  id="cardEntrega-${escapar(e.id)}"
+  class="delivery-card"
+  style="
+      background:linear-gradient(135deg,#302820,#493c32);
+      border:1px solid rgba(255,255,255,0.08);
+      border-left:5px solid #E67E22;
+      border-radius:16px;
+      margin-bottom:14px;
+      overflow:hidden;
+      box-shadow:0 5px 16px rgba(0,0,0,0.22);
+    ">
+
+      <!-- CABEÇALHO DO CARD -->
+      <div
+        onclick="alternarEntregaExpandida('${escapar(e.id)}')"
+        style="padding:16px;cursor:pointer;"
+      >
+
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:12px;
+        ">
+
+          <div style="
+            display:flex;
+            align-items:center;
+            gap:11px;
+            min-width:0;
+          ">
+
+            <div style="
+              width:42px;
+              height:42px;
+              min-width:42px;
+              border-radius:12px;
+              background:#fff0df;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+            ">
+              <svg viewBox="0 0 24 24"
+     width="24"
+     height="24"
+     fill="none"
+     stroke="#E67E22"
+     stroke-width="1.8"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+  <path d="M3 7l9-4 9 4-9 4-9-4z"/>
+  <path d="M3 7v10l9 4 9-4V7"/>
+  <path d="M12 11v10"/>
+</svg>
+              </i>
+            </div>
+
+            <div style="min-width:0;">
+              <h3 style="
+                margin:0;
+                font-size:16px;
+                font-weight:700;
+                color:#FFFFFF;
+                overflow:hidden;
+                text-overflow:ellipsis;
+                white-space:nowrap;
+              ">
+                ${escapar(e.cliente)}
+              </h3>
+
+              <span style="
+                display:block;
+                margin-top:4px;
+                font-size:12px;
+                color:#C6BDB5;
+              ">
+                Aguardando saída para entrega
+              </span>
+            </div>
+
+          </div>
+
+          <span style="
+            background:#fff0df;
+            color:#C66A13;
+            padding:7px 10px;
+            border-radius:20px;
+            font-size:10px;
+            font-weight:800;
+            letter-spacing:.5px;
+            white-space:nowrap;
+          ">
+            AGUARDANDO
+          </span>
+
+        </div>
+
+        <div style="
+          height:1px;
+          background:#594C42;
+          margin:15px 0;
+        "></div>
+
+        <!-- ENTREGADOR E TAXA -->
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:10px;
+        ">
+
+          <div style="min-width:0;">
+            <span style="
+              display:block;
+              font-size:10px;
+              color:#B9B0A8;
+              font-weight:700;
+              letter-spacing:.6px;
+              margin-bottom:5px;
+            ">
+              ENTREGADOR
+            </span>
+
+            <strong style="
+              display:block;
+              font-size:14px;
+              color:#FFFFFF;
+            ">
+              ${escapar(nome)}
+            </strong>
+          </div>
+
+          <div style="text-align:right;flex-shrink:0;">
+            <span style="
+              display:block;
+              font-size:10px;
+              color:#B9B0A8;
+              font-weight:700;
+              letter-spacing:.6px;
+              margin-bottom:3px;
+            ">
+              TAXA DE ENTREGA
+            </span>
+
+            <strong style="
+              font-size:19px;
+              color:#4CAF50;
+              font-weight:800;
+            ">
+              ${moeda(e.taxa)}
+            </strong>
+          </div>
+
+        </div>
+
+        <!-- ORIGEM E VEÍCULO -->
+        <div style="
+          display:flex;
+          align-items:center;
+          flex-wrap:wrap;
+          gap:7px;
+          margin-top:14px;
+          font-size:12px;
+          color:#E0D8D0;
+        ">
+          <span style="
+            background:#f7f5f2;
+            color:#302820;
+            padding:6px 9px;
+            border-radius:7px;
+          ">
+            ${escapar(e.origem || 'Outro')}
+          </span>
+
+          <span style="color:#ccc;">•</span>
+
+          <span>
+            ${escapar(e.veiculo || 'Veículo não informado')}
+          </span>
+        </div>
+
+        <!-- PROGRESSO VISUAL -->
+        <div style="display:flex;gap:5px;margin-top:16px;">
+          <div style="
+            height:4px;
+            flex:1;
+            background:#E67E22;
+            border-radius:5px;
+          "></div>
+
+          <div class="barra-progresso-segunda" style="
+  height:4px;
+  flex:1;
+  background:#594C42;
+  border-radius:5px;
+  transform:scaleX(1);
+  transform-origin:left center;
+  position:relative;
+  overflow:hidden;
+">
+  <div style="
+    width:100%;
+    height:100%;
+    background:#E67E22;
+    transform:scaleX(0);
+    transform-origin:left center;
+    transition:transform 600ms ease-out;
+  "></div>
+</div>
+
+          <div style="
+  height:4px;
+  flex:1;
+  background:#594C42;
+  border-radius:5px;
+"></div>
+</div>
+        </div>
+
+        <!-- EXPANSÃO -->
+        <div style="
+          display:flex;
+          justify-content:center;
+          align-items:center;
+          gap:6px;
+          margin-top:12px;
+          color:#B9B0A8;
+          font-size:11px;
+        ">
+          ${expandida ? 'Ocultar detalhes' : 'Ver detalhes do pedido'}
+
+          <i
+  	   id="setaEntrega-${escapar(e.id)}"
+  	   class="fa-solid fa-chevron-down"
+            style="
+              color:#E67E22;
+              transition:transform .25s;
+              transform:rotate(${expandida ? '180deg' : '0deg'});
+            ">
+          </i>
+        </div>
+
+      </div>
+
+      <!-- DETALHES -->
+      <div
+  id="detalhesEntrega-${escapar(e.id)}"
+  style="
+    display:${expandida ? 'block' : 'none'};
+    padding:16px;
+    background:#3b312a;
+    border-top:1px solid #594c42;
+  "
+>
+
+        <div style="
+          font-size:13px;
+          line-height:1.8;
+          color:#FFFFFF;
+        ">
+          <p style="margin:0 0 10px;">
+            <strong style="color:#FFFFFF;">Endereço:</strong><br>
+            ${escapar(e.endereco)}<br>
+            ${e.referencia
+              ? 'Referência: ' + escapar(e.referencia)
+              : ''}
+          </p>
+        </div>
+
+        ${e.observacao ? `
+          <div style="
+            background:#fff3f1;
+            border-radius:9px;
+            padding:10px 12px;
+            margin:10px 0;
+            color:#c62828;
+            font-size:13px;
+          ">
+            <strong>Observação:</strong>
+            ${escapar(e.observacao)}
+          </div>
+        ` : ''}
+
+        <div class="actions">
+
+          ${botoes}
+
+          <button
+            onclick="window.open('${mapa}','_blank')"
+            style="background:#1976d2;color:white">
+            Abrir mapa
+          </button>
+
+        </div>
+
+      </div>
+
+    </article>
+  `;
+}
+
+
+// CARD EXPANSÍVEL PARA PEDIDOS EM ROTA
+
+// CARD MODERNO EXPANSÍVEL PARA PEDIDOS EM ROTA
+if (e.status === 'Saiu para entrega') {
+
+  const expandida =
+    window.menalmeiEntregasExpandidas.has(e.id);
+
+  return `
+    <article
+  id="cardEntrega-${escapar(e.id)}"
+  class="delivery-card"
+  style="
+  background:linear-gradient(135deg,#302820,#493c32);
+  border:1px solid rgba(255,255,255,0.08);
+  border-left:5px solid #765087;
+  border-radius:16px;
+  margin-bottom:14px;
+  overflow:hidden;
+  box-shadow:0 5px 16px rgba(0,0,0,0.22);
+">
+
+      <!-- CABEÇALHO DO CARD -->
+      <div
+        onclick="alternarEntregaExpandida('${escapar(e.id)}')"
+        style="
+          padding:16px;
+          cursor:pointer;
+        "
+      >
+
+        <!-- CLIENTE E STATUS -->
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:12px;
+        ">
+
+          <div style="
+            display:flex;
+            align-items:center;
+            gap:11px;
+            min-width:0;
+          ">
+
+            <div style="
+              width:42px;
+              height:42px;
+              min-width:42px;
+              border-radius:12px;
+              background:#f1eaf5;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+            ">
+              <svg viewBox="0 0 24 24"
+                   width="24"
+                   height="24"
+                   fill="none"
+                   stroke="#765087"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round">
+                <circle cx="5.5" cy="17.5" r="3.5"/>
+                <circle cx="18.5" cy="17.5" r="3.5"/>
+                <path d="M15 6h2l3 11.5M5.5 17.5 10 10h4l4.5 7.5M9 7h3"/>
+                <path d="M10 10l-2-3"/>
+              </svg>
+            </div>
+
+            <div style="min-width:0;">
+              <h3 style="
+                margin:0;
+                font-size:16px;
+                font-weight:700;
+                color:#FFFFFF;
+                overflow:hidden;
+                text-overflow:ellipsis;
+                white-space:nowrap;
+              ">
+                ${escapar(e.cliente)}
+              </h3>
+
+              <span style="
+                display:block;
+                margin-top:4px;
+                font-size:12px;
+                color:#C6BDB5;
+              ">
+                Pedido em andamento
+              </span>
+            </div>
+
+          </div>
+
+          <span style="
+            background:#e8f1fb;
+            color:#1565C0;
+            padding:7px 10px;
+            border-radius:20px;
+            font-size:10px;
+            font-weight:800;
+            letter-spacing:.5px;
+            white-space:nowrap;
+          ">
+            EM ROTA
+          </span>
+
+        </div>
+
+        <!-- DIVISÓRIA -->
+        <div style="
+          height:1px;
+          background:#594C42;
+          margin:15px 0;
+        "></div>
+
+        <!-- ENTREGADOR E TAXA -->
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:10px;
+        ">
+
+          <div style="min-width:0;">
+            <span style="
+              display:block;
+              font-size:10px;
+              color:#B9B0A8;
+              font-weight:700;
+              letter-spacing:.6px;
+              margin-bottom:5px;
+            ">
+              ENTREGADOR
+            </span>
+
+            <strong style="
+              display:block;
+              font-size:14px;
+              color:#FFFFFF;
+            ">
+              ${escapar(nome)}
+            </strong>
+          </div>
+
+          <div style="
+            text-align:right;
+            flex-shrink:0;
+          ">
+            <span style="
+              display:block;
+              font-size:10px;
+              color:#B9B0A8;
+              font-weight:700;
+              letter-spacing:.6px;
+              margin-bottom:3px;
+            ">
+              TAXA DE ENTREGA
+            </span>
+
+            <strong style="
+              font-size:19px;
+              color:#4CAF50;
+              font-weight:800;
+            ">
+              ${moeda(e.taxa)}
+            </strong>
+          </div>
+
+        </div>
+
+        <!-- ORIGEM E VEÍCULO -->
+        <div style="
+          display:flex;
+          align-items:center;
+          flex-wrap:wrap;
+          gap:7px;
+          margin-top:14px;
+          font-size:12px;
+          color:#E0D8D0;
+        ">
+          <span style="
+            background:#f7f5f2;
+            color:#302820;
+            padding:6px 9px;
+            border-radius:7px;
+          ">
+            ${escapar(e.origem || 'Outro')}
+          </span>
+
+          <span style="color:#ccc;">•</span>
+
+          <span>
+            ${escapar(e.veiculo || 'Veículo não informado')}
+          </span>
+        </div>
+
+        
+
+<!-- PROGRESSO VISUAL -->
+<div style="
+  display:flex;
+  gap:5px;
+  margin-top:16px;
+">
+  <!-- PRIMEIRA ETAPA: CONCLUÍDA -->
+  <div style="
+    height:4px;
+    flex:1;
+    background:#E67E22;
+    border-radius:5px;
+  "></div>
+
+  <!-- SEGUNDA ETAPA: CONCLUÍDA -->
+  <div style="
+    height:4px;
+    flex:1;
+    background:#E67E22;
+    border-radius:5px;
+  "></div>
+
+  <!-- TERCEIRA ETAPA: ANIMAÇÃO DE ENTREGA -->
+  <div class="barra-progresso-terceira" style="
+    height:4px;
+    flex:1;
+    background:#594C42;
+    border-radius:5px;
+    overflow:hidden;
+  ">
+    <div style="
+      width:100%;
+      height:100%;
+      background:#E67E22;
+      transform:scaleX(0);
+      transform-origin:left center;
+    "></div>
+  </div>
+</div>
+
+
+
+        <!-- INDICAÇÃO DE EXPANSÃO -->
+        <div style="
+          display:flex;
+          justify-content:center;
+          align-items:center;
+          gap:6px;
+          margin-top:12px;
+          color:#B9B0A8;
+          font-size:11px;
+        ">
+          ${expandida ? 'Ocultar detalhes' : 'Ver detalhes do pedido'}
+
+          <i
+            id="setaEntrega-${escapar(e.id)}"
+            class="fa-solid fa-chevron-down"
+            style="
+              color:#765087;
+              transition:transform .25s;
+              transform:rotate(${expandida ? '180deg' : '0deg'});
+            ">
+          </i>
+        </div>
+
+      </div>
+
+      <!-- DETALHES EXPANSÍVEIS -->
+      <div
+        id="detalhesEntrega-${escapar(e.id)}"
+        style="
+          display:${expandida ? 'block' : 'none'};
+          padding:16px;
+          background:#3b312a;
+	  border-top:1px solid #594c42;
+        "
+      >
+
+        <div style="
+          font-size:13px;
+          line-height:1.8;
+          color:#FFFFFF;
+        ">
+          <p style="margin:0 0 10px;">
+            <strong style="color:#FFFFFF;">Endereço:</strong><br>
+            ${escapar(e.endereco)}<br>
+            ${e.referencia
+              ? 'Referência: ' + escapar(e.referencia)
+              : ''}
+          </p>
+        </div>
+
+        ${e.observacao ? `
+          <div style="
+            background:#fff3f1;
+            border-radius:9px;
+            padding:10px 12px;
+            margin:10px 0;
+            color:#c62828;
+            font-size:13px;
+          ">
+            <strong>Observação:</strong>
+            ${escapar(e.observacao)}
+          </div>
+        ` : ''}
+
+        <div class="actions">
+
+          ${botaoLocalizador}
+
+          ${botaoConfirmacao(e.origem)}
+
+          ${botoes}
+
+          ${USUARIO.perfil === 'admin' ? `
+            <button
+              onclick="compartilharWhatsApp('${telefone}','${encodeURIComponent(mensagem)}')"
+              style="background:#278052;color:white">
+              WhatsApp
+            </button>
+          ` : ''}
+
+          <button
+            onclick="window.open('${mapa}','_blank')"
+            style="background:#1976d2;color:white">
+            Abrir mapa
+          </button>
+
+        </div>
+
+      </div>
+
+    </article>
+  `;
+}
+
+
       return `
         <article class="delivery-card" style="
   border-left:5px solid ${
@@ -532,9 +1307,11 @@ if (e.status === 'Saiu para entrega') {
           <div style="display:flex;justify-content:space-between;gap:10px">
             <div>
               <h3>${escapar(e.cliente)}</h3>
-              <span class="pill ${statusClass}">
-                ${escapar(e.status)}
-              </span>
+              ${e.status !== 'Aguardando' ? `
+  <span class="pill ${statusClass}">
+    ${escapar(e.status)}
+  </span>
+` : ''}
             </div>
             <strong>${moeda(e.taxa)}</strong>
           </div>
@@ -544,13 +1321,6 @@ if (e.status === 'Saiu para entrega') {
             ${e.referencia?'Referência: '+escapar(e.referencia)+'<br>':''}
             ${escapar(e.origem)} • ${escapar(nome)} • ${escapar(e.veiculo)}
           </p>
-
-          ${e.localizador ? `
-            <p>
-              <strong>Localizador:</strong>
-              ${escapar(e.localizador)}
-            </p>
-          ` : ''}
 
 ${e.observacao ? `
   <p style="color:#c62828;font-weight:bold;">
@@ -584,14 +1354,6 @@ ${e.status === 'Aguardando' ? `
               Abrir mapa
             </button>
 
-            ${USUARIO.perfil === 'admin' ? `
-              <button
-                onclick="compartilharWhatsApp('${telefone}','${encodeURIComponent(mensagem)}')"
-                style="background:#278052;color:white">
-                WhatsApp
-              </button>
-            ` : ''}
-
           </div>
         </article>
       `;
@@ -603,19 +1365,345 @@ ${e.status === 'Aguardando' ? `
 }
 
 
-async function alterarStatus(id,status) {
+async function abrirDetalhesEntrega(id) {
+
+  const modalAntigo = $('modalDetalhesEntrega');
+  if (modalAntigo) modalAntigo.remove();
+
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="modalDetalhesEntrega" style="
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.65);
+      z-index:99999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+    ">
+      <div style="
+        background:white;
+        color:#302820;
+        padding:30px;
+        border-radius:16px;
+        text-align:center;
+        width:100%;
+        max-width:320px;
+      ">
+        <i class="fa-solid fa-spinner fa-spin"
+           style="font-size:30px;color:#765087;"></i>
+
+        <h3>Carregando informações...</h3>
+
+        <p style="color:#888;font-size:13px;">
+          Aguarde enquanto buscamos os detalhes da entrega.
+        </p>
+      </div>
+    </div>
+  `);
+
   try {
-    await chamarServidor(
-      'apiAtualizarStatus',TOKEN,id,status
+    const entregas = await chamarServidor(
+      'apiListarEntregas',
+      TOKEN
     );
+
+    const e = entregas.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!e) {
+      aviso('Entrega não encontrada.');
+      return;
+    }
+
+    const entregador = ENTREGADORES.find(
+      x => x.id === e.entregadorID
+    );
+
+    const nomeEntregador = entregador
+      ? entregador.nome
+      : 'Entregador';
+
+    const modalAntigo = $('modalDetalhesEntrega');
+
+    if (modalAntigo) modalAntigo.remove();
+
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="modalDetalhesEntrega" style="
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.65);
+        z-index:99999;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:16px;
+      ">
+
+        <div style="
+          background:white;
+          color:#302820;
+          width:100%;
+          max-width:480px;
+          max-height:85vh;
+          overflow-y:auto;
+          border-radius:16px;
+          padding:20px;
+          box-shadow:0 10px 35px rgba(0,0,0,0.25);
+        ">
+
+          <div style="
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:18px;
+          ">
+            <h2 style="margin:0;font-size:19px;">
+              Detalhes da entrega
+            </h2>
+
+            <button
+              onclick="fecharDetalhesEntrega()"
+              style="
+                background:#eee;
+                color:#333;
+                border-radius:50%;
+                width:36px;
+                height:36px;
+                padding:0;
+                font-size:20px;
+              "
+            >×</button>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <h3 style="margin:0 0 6px;">
+              ${escapar(e.cliente)}
+            </h3>
+          </div>
+
+          <div style="
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:14px;
+          ">
+
+            <div>
+              <small style="color:#888;">Origem</small>
+              <p><strong>${escapar(e.origem || 'Outro')}</strong></p>
+            </div>
+
+            <div>
+              <small style="color:#888;">Valor da entrega</small>
+              <p><strong>${moeda(e.taxa)}</strong></p>
+            </div>
+
+            <div>
+              <small style="color:#888;">Data do cadastro</small>
+              <p><strong>${escapar(e.data || '--')}</strong></p>
+            </div>
+
+            <div>
+              <small style="color:#888;">Horário do cadastro</small>
+              <p><strong>${escapar(e.hora || '--:--')}</strong></p>
+            </div>
+
+            <div>
+              <small style="color:#888;">Horário da entrega</small>
+              <p><strong>${escapar(e.horaAtualizacao || '--:--')}</strong></p>
+            </div>
+
+            <div>
+              <small style="color:#888;">Entregador</small>
+              <p><strong>${escapar(nomeEntregador)}</strong></p>
+            </div>
+
+          </div>
+
+          <hr style="border:0;border-top:1px solid #eee;margin:12px 0;">
+
+          <div style="margin-bottom:14px;">
+            <small style="color:#888;">Endereço</small>
+            <p><strong>${escapar(e.endereco || 'Não informado')}</strong></p>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <small style="color:#888;">Ponto de referência</small>
+            <p><strong>${escapar(e.referencia || 'Não informado')}</strong></p>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <small style="color:#888;">Veículo</small>
+            <p><strong>${escapar(e.veiculo || 'Não informado')}</strong></p>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <small style="color:#888;">Localizador</small>
+            <p><strong>${escapar(e.localizador || 'Não informado')}</strong></p>
+          </div>
+
+          <div style="
+            background:#fff5f5;
+            padding:12px;
+            border-radius:8px;
+            margin-bottom:16px;
+          ">
+            <small style="color:#888;">Observação</small>
+            <p style="margin-bottom:0;">
+              ${escapar(e.observacao || 'Nenhuma observação.')}
+            </p>
+          </div>
+
+          <button
+            onclick="fecharDetalhesEntrega()"
+            style="
+              width:100%;
+              background:#302820;
+              color:white;
+              padding:12px;
+              border-radius:8px;
+            "
+          >
+            Fechar detalhes
+          </button>
+
+        </div>
+      </div>
+    `);
+
+  } catch (erro) {
+    aviso(erro.message);
+  }
+}
+
+function fecharDetalhesEntrega() {
+  const modal = $('modalDetalhesEntrega');
+
+  if (modal) modal.remove();
+}
+
+function mostrarNotificacaoStatus(mensagem) {
+  const antiga = $('notificacaoStatus');
+  if (antiga) antiga.remove();
+
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="notificacaoStatus" style="
+      position:fixed;
+      bottom:25px;
+      right:20px;
+      z-index:999999;
+      background:#302820;
+      color:white;
+      padding:15px 20px;
+      border-radius:12px;
+      box-shadow:0 5px 20px rgba(0,0,0,0.25);
+      display:flex;
+      align-items:center;
+      gap:12px;
+      max-width:calc(100% - 40px);
+      opacity:0;
+      transform:translateX(120%);
+      transition:all 0.35s ease;
+      pointer-events:none;
+    ">
+      <i class="fa-solid fa-spinner fa-spin"
+         style="font-size:20px;color:#b58acb;"></i>
+
+      <span style="font-size:14px;font-weight:600;">
+        ${mensagem}
+      </span>
+    </div>
+  `);
+
+  const notificacao = $('notificacaoStatus');
+
+  setTimeout(() => {
+    notificacao.style.opacity = '1';
+    notificacao.style.transform = 'translateX(0)';
+  }, 50);
+}
+
+function ocultarNotificacaoStatus() {
+  const notificacao = $('notificacaoStatus');
+  if (!notificacao) return;
+
+  notificacao.style.opacity = '0';
+  notificacao.style.transform = 'translateX(120%)';
+
+  setTimeout(() => notificacao.remove(), 350);
+}
+
+
+
+
+
+
+async function alterarStatus(id, status) {
+
+  const mensagem = status === 'Saiu para entrega'
+    ? 'Atualizando pedido...'
+    : 'Confirmando entrega...';
+
+  mostrarNotificacaoStatus(mensagem);
+
+  try {
+
+    // BLOQUEAR ATUALIZAÇÕES AUTOMÁTICAS DURANTE A ANIMAÇÃO
+    if (status === 'Saiu para entrega') {
+
+      window.menalmeiAnimacaoEmAndamento = true;
+
+      const card = document.getElementById(
+        `cardEntrega-${id}`
+      );
+
+      const barra = card?.querySelector(
+  	'.barra-progresso-segunda > div'
+      );
+
+      if (barra) {
+        barra.style.transition = 'transform 600ms ease-out';
+        barra.style.transform = 'scaleX(1)';
+
+        await new Promise(resolve =>
+          setTimeout(resolve, 700)
+        );
+      }
+    }
+
+    // ATUALIZAR STATUS NO SERVIDOR
+    await chamarServidor(
+      'apiAtualizarStatus',
+      TOKEN,
+      id,
+      status
+    );
+
+    // LIBERAR ATUALIZAÇÕES AUTOMÁTICAS
+    window.menalmeiAnimacaoEmAndamento = false;
 
     await carregarEntregas();
     await atualizarPainel();
 
   } catch(e) {
+
+    window.menalmeiAnimacaoEmAndamento = false;
+
     aviso(e.message);
+
+  } finally {
+
+    window.menalmeiAnimacaoEmAndamento = false;
+
+    ocultarNotificacaoStatus();
   }
 }
+
+
+
+
+
 
 
 function compartilharWhatsApp(telefone, mensagem) {
@@ -646,10 +1734,11 @@ function compartilharWhatsApp(telefone, mensagem) {
    PAINEL PRINCIPAL
 ========================================== */
 
+
 async function atualizarPainel() {
   try {
     const resumo = await chamarServidor(
-      'apiResumo',TOKEN
+      'apiResumo', TOKEN
     );
 
     $('totalEntregas').textContent = resumo.total;
@@ -658,35 +1747,230 @@ async function atualizarPainel() {
     $('totalTaxas').textContent = moeda(resumo.taxas);
 
     const entregas = await chamarServidor(
-      'apiListarEntregas',TOKEN
+      'apiListarEntregas', TOKEN
     );
 
     const cards = $('courierGrid');
 
-    if (USUARIO.perfil==='admin') {
-      cards.innerHTML = ENTREGADORES.map(entregador=>{
-        const lista = entregas.filter(
-          e=>e.entregadorID===entregador.id
-        );
+    const estilo = `
+      <style>
 
-        const total = lista.reduce(
-          (s,e)=>s+Number(e.taxa),0
-        );
+        .menalmei-courier-card {
+          background: linear-gradient(135deg, #302820, #493c32);
+          color: white;
+          border-radius: 16px;
+          padding: 18px;
+          margin-bottom: 12px;
+          border: 1px solid rgba(181,138,203,0.35);
+          box-shadow: 0 5px 15px rgba(48,40,32,0.14);
+          position: relative;
+          overflow: hidden;
+        }
 
-        return `
-          <div class="courier-card">
-            <h3>${escapar(entregador.nome)}</h3>
-            <p>${lista.length} entregas cadastradas</p>
-            <strong>${moeda(total)}</strong>
-          </div>
-        `;
-      }).join('');
+        .menalmei-courier-card::after {
+          content: '';
+          position: absolute;
+          width: 100px;
+          height: 100px;
+          border-radius: 50%;
+          background: rgba(118,80,135,0.18);
+          right: -30px;
+          top: -35px;
+        }
+
+        .menalmei-courier-icon {
+          width: 48px;
+          height: 48px;
+          border-radius: 13px;
+          background: #765087;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 23px;
+          color: white;
+          flex-shrink: 0;
+        }
+
+        .menalmei-courier-stats {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin-top: 18px;
+        }
+
+        .menalmei-courier-stat {
+          background: rgba(255,255,255,0.09);
+          border-radius: 11px;
+          padding: 12px;
+        }
+
+        .menalmei-courier-stat small {
+          display: block;
+          color: #d4c9d9;
+          font-size: 11px;
+          margin-bottom: 6px;
+        }
+
+        .menalmei-courier-stat strong {
+          font-size: 19px;
+          color: white;
+        }
+.menalmei-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: #765087;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.menalmei-avatar svg {
+  width: 29px;
+  height: 29px;
+  display: block;
+}
+      </style>
+    `;
+
+    if (USUARIO.perfil === 'admin') {
+
+      cards.innerHTML = estilo + ENTREGADORES.map(
+        (entregador, index) => {
+
+          const lista = entregas.filter(
+            e => e.entregadorID === entregador.id
+          );
+
+          const total = lista.reduce(
+            (s, e) => s + Number(e.taxa), 0
+          );
+
+          return `
+            <div class="menalmei-courier-card"
+                 style="animation-delay:${index * 90}ms">
+
+              <div style="
+                display:flex;
+                align-items:center;
+                gap:13px;
+                position:relative;
+                z-index:1;
+              ">
+                <div class="menalmei-avatar">
+  <svg viewBox="0 0 24 24"
+       fill="none"
+       xmlns="http://www.w3.org/2000/svg">
+
+    <circle cx="12" cy="8" r="4" fill="white"/>
+
+    <path
+      d="M4 21C4 16.8 7.2 13.5 12 13.5C16.8 13.5 20 16.8 20 21"
+      fill="white"
+    />
+
+  </svg>
+</div>
+
+                <div>
+                  <h3 style="
+                    margin:0;
+                    font-size:17px;
+                    color:white;
+                  ">
+                    ${escapar(entregador.nome)}
+                  </h3>
+
+                  <small style="color:#d4c9d9;">
+                    Entregador Menalmei
+                  </small>
+                </div>
+              </div>
+
+              <div class="menalmei-courier-stats"
+                   style="position:relative;z-index:1;">
+
+                <div class="menalmei-courier-stat">
+                  <small>
+                    <i class="fa-solid fa-box"></i>
+                    Entregas cadastradas
+                  </small>
+                  <strong>${lista.length}</strong>
+                </div>
+
+                <div class="menalmei-courier-stat">
+                  <small>
+                    <i class="fa-solid fa-wallet"></i>
+                    Valor realizado
+                  </small>
+                  <strong>${moeda(total)}</strong>
+                </div>
+
+              </div>
+            </div>
+          `;
+        }
+      ).join('');
+
     } else {
-      cards.innerHTML = `
-        <div class="courier-card">
-          <h3>${escapar(USUARIO.nome)}</h3>
-          <p>${resumo.total} entregas nesta semana</p>
-          <strong>${moeda(resumo.taxas)}</strong>
+
+      cards.innerHTML = estilo + `
+        <div class="menalmei-courier-card">
+
+          <div style="
+            display:flex;
+            align-items:center;
+            gap:13px;
+            position:relative;
+            z-index:1;
+          ">
+            <div class="menalmei-avatar">
+  <svg viewBox="0 0 24 24"
+       fill="none"
+       xmlns="http://www.w3.org/2000/svg">
+
+    <circle cx="12" cy="8" r="4" fill="white"/>
+
+    <path
+      d="M4 21C4 16.8 7.2 13.5 12 13.5C16.8 13.5 20 16.8 20 21"
+      fill="white"
+    />
+
+  </svg>
+</div>
+
+            <div>
+              <h3 style="margin:0;color:white;font-size:17px;">
+                ${escapar(USUARIO.nome)}
+              </h3>
+
+              <small style="color:#d4c9d9;">
+                Seu desempenho semanal
+              </small>
+            </div>
+          </div>
+
+          <div class="menalmei-courier-stats"
+               style="position:relative;z-index:1;">
+
+            <div class="menalmei-courier-stat">
+              <small>
+                <i class="fa-solid fa-box"></i>
+                Entregas na semana
+              </small>
+              <strong>${resumo.total}</strong>
+            </div>
+
+            <div class="menalmei-courier-stat">
+              <small>
+                <i class="fa-solid fa-wallet"></i>
+                Valor realizado
+              </small>
+              <strong>${moeda(resumo.taxas)}</strong>
+            </div>
+
+          </div>
         </div>
       `;
     }
@@ -695,6 +1979,7 @@ async function atualizarPainel() {
     aviso(e.message);
   }
 }
+
 
 /* ==========================================
    FECHAMENTO SEMANAL
@@ -1277,6 +2562,22 @@ async function consultarHistorico() {
   </button>
 ` : '';
 
+const botoesStatusHistorico =
+  e.status === 'Aguardando' ? `
+    <button
+      onclick="alterarStatusHistorico('${escapar(e.id)}','Saiu para entrega')"
+      style="background:#E67E22;color:white">
+      Saiu para entrega
+    </button>
+  ` :
+  e.status === 'Saiu para entrega' ? `
+    <button
+      onclick="alterarStatusHistorico('${escapar(e.id)}','Entregue')"
+      style="background:#2e7d32;color:white">
+      Marcar entregue
+    </button>
+  ` : '';
+
       return `
         <article class="delivery-card">
 
@@ -1305,6 +2606,7 @@ async function consultarHistorico() {
           <div class="delivery-actions">
 
             ${botaoLocalizador}
+	    ${botoesStatusHistorico}
             ${botaoConfirmacao(e.origem)}
 
             <button onclick="window.open('${mapa}','_blank')">
@@ -1326,6 +2628,84 @@ async function consultarHistorico() {
     aviso(e.message);
   }
 }
+
+
+async function alterarStatus(id, status) {
+
+  const mensagem = status === 'Saiu para entrega'
+    ? 'Atualizando pedido...'
+    : 'Confirmando entrega...';
+
+  mostrarNotificacaoStatus(mensagem);
+
+  try {
+
+    // BLOQUEAR ATUALIZAÇÕES AUTOMÁTICAS
+    if (
+      status === 'Saiu para entrega' ||
+      status === 'Entregue'
+    ) {
+
+      window.menalmeiAnimacaoEmAndamento = true;
+
+      const card = document.getElementById(
+        `cardEntrega-${id}`
+      );
+
+      let barra = null;
+
+      // ANIMAÇÃO: AGUARDANDO PARA EM ROTA
+      if (status === 'Saiu para entrega') {
+        barra = card?.querySelector(
+          '.barra-progresso-segunda > div'
+        );
+      }
+
+      // ANIMAÇÃO: EM ROTA PARA ENTREGUE
+      if (status === 'Entregue') {
+        barra = card?.querySelector(
+          '.barra-progresso-terceira > div'
+        );
+      }
+
+      if (barra) {
+        barra.style.transition = 'transform 600ms ease-out';
+        barra.style.transform = 'scaleX(1)';
+
+        await new Promise(resolve =>
+          setTimeout(resolve, 700)
+        );
+      }
+    }
+
+    // ATUALIZAR STATUS NO SERVIDOR
+    await chamarServidor(
+      'apiAtualizarStatus',
+      TOKEN,
+      id,
+      status
+    );
+
+    // LIBERAR ATUALIZAÇÕES AUTOMÁTICAS
+    window.menalmeiAnimacaoEmAndamento = false;
+
+    await carregarEntregas();
+    await atualizarPainel();
+
+  } catch(e) {
+
+    window.menalmeiAnimacaoEmAndamento = false;
+
+    aviso(e.message);
+
+  } finally {
+
+    window.menalmeiAnimacaoEmAndamento = false;
+
+    ocultarNotificacaoStatus();
+  }
+}
+
 
 
 async function copiarLocalizador(codigo) {

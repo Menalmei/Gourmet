@@ -378,7 +378,7 @@ footer {
 
   .delivery-card p {
   font-size: 13px;
-  color: #625952;
+  color: #FFFFFF;
   line-height: 1.8;
   margin: 10px 0;
   overflow-wrap: anywhere;
@@ -869,3 +869,21 @@ footer {
     white-space: nowrap;
   }
 }
+
+
+/* ANIMAÇÃO DE PROGRESSO DOS PEDIDOS */
+@keyframes menalmeiAvancarProgresso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.progresso-avanco {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: menalmeiAvancarProgresso 600ms ease-out forwards;
+}
+
