@@ -1015,18 +1015,17 @@ if (e.status === 'Saiu para entrega') {
               justify-content:center;
             ">
               <svg viewBox="0 0 24 24"
-                   width="24"
-                   height="24"
-                   fill="none"
-                   stroke="#765087"
-                   stroke-width="1.8"
-                   stroke-linecap="round"
-                   stroke-linejoin="round">
-                <circle cx="5.5" cy="17.5" r="3.5"/>
-                <circle cx="18.5" cy="17.5" r="3.5"/>
-                <path d="M15 6h2l3 11.5M5.5 17.5 10 10h4l4.5 7.5M9 7h3"/>
-                <path d="M10 10l-2-3"/>
-              </svg>
+     width="24"
+     height="24"
+     fill="none"
+     stroke="#765087"
+     stroke-width="1.8"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+  <path d="M3 7l9-4 9 4-9 4-9-4z"/>
+  <path d="M3 7v10l9 4 9-4V7"/>
+  <path d="M12 11v10"/>
+</svg>
             </div>
 
             <div style="min-width:0;">
