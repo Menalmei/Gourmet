@@ -1595,7 +1595,7 @@ function mostrarNotificacaoStatus(mensagem, sucesso = false) {
   document.body.insertAdjacentHTML('beforeend', `
     <div id="notificacaoStatus" style="
       position:fixed;
-      bottom:25px;
+      bottom:90px;
       right:20px;
       z-index:999999;
       background:#302820;
