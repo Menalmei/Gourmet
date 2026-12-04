@@ -1281,3 +1281,18 @@ footer {
 
 }
 
+.botao-centralizar-mapa {
+  position: absolute;
+  z-index: 1000;
+  top: 62px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: white;
+  color: #302820;
+  font-size: 23px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18);
+}

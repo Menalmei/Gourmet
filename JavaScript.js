@@ -2968,6 +2968,17 @@ function inicializarMapaEntregadores() {
   botao.onclick = alternarExpandirMapa;
 
   container.appendChild(botao);
+// Botão para centralizar os entregadores
+const botaoCentralizar = document.createElement('button');
+
+botaoCentralizar.type = 'button';
+botaoCentralizar.className = 'botao-centralizar-mapa';
+botaoCentralizar.innerHTML = '◎';
+botaoCentralizar.title = 'Centralizar entregadores';
+
+botaoCentralizar.onclick = centralizarEntregadoresMapa;
+
+container.appendChild(botaoCentralizar);
 }
 
 
@@ -2995,4 +3006,171 @@ function alternarExpandirMapa() {
       window.mapaLeaflet.invalidateSize();
     }
   }, 250);
+}
+
+// ==========================================
+// MARCADORES DOS ENTREGADORES NO MAPA
+// ==========================================
+
+window.marcadoresEntregadores = {};
+
+const coresEntregadoresMapa = [
+  '#765087',
+  '#E67E22',
+  '#1565C0',
+  '#2E9D63',
+  '#C0392B'
+];
+
+
+function atualizarMarcadorEntregador(entregador) {
+
+  if (!window.mapaLeaflet) return;
+
+  if (
+    !entregador ||
+    !entregador.id ||
+    !Number.isFinite(Number(entregador.latitude)) ||
+    !Number.isFinite(Number(entregador.longitude))
+  ) {
+    return;
+  }
+
+  const id = String(entregador.id);
+
+  const latitude = Number(entregador.latitude);
+  const longitude = Number(entregador.longitude);
+
+  if (latitude < -90 || latitude > 90 ||
+      longitude < -180 || longitude > 180) {
+    return;
+  }
+
+  let marcador = window.marcadoresEntregadores[id];
+
+  if (!marcador) {
+
+    const quantidade = Object.keys(
+      window.marcadoresEntregadores
+    ).length;
+
+    const cor = coresEntregadoresMapa[
+      quantidade % coresEntregadoresMapa.length
+    ];
+
+    marcador = L.circleMarker(
+      [latitude, longitude],
+      {
+        radius: 9,
+        color: '#ffffff',
+        weight: 3,
+        fillColor: cor,
+        fillOpacity: 1
+      }
+    ).addTo(window.mapaLeaflet);
+
+    window.marcadoresEntregadores[id] = marcador;
+
+  } else {
+
+    marcador.setLatLng([latitude, longitude]);
+
+  }
+
+  // Identificação do entregador
+  const popup = document.createElement('div');
+
+  const nome = document.createElement('strong');
+  nome.textContent = entregador.nome || 'Entregador';
+
+  const veiculo = document.createElement('div');
+  veiculo.textContent = entregador.veiculo || 'Veículo não informado';
+
+  popup.appendChild(nome);
+  popup.appendChild(veiculo);
+
+  marcador.bindPopup(popup);
+}
+
+// ==========================================
+// TRAJETOS DOS ENTREGADORES NO MAPA
+// ==========================================
+
+window.trajetosEntregadores = {};
+
+function atualizarTrajetoEntregador(entregadorID, coordenadas) {
+
+  if (!window.mapaLeaflet) return;
+
+  if (!entregadorID || !Array.isArray(coordenadas)) return;
+
+  const pontos = coordenadas
+    .filter(p =>
+      Number.isFinite(Number(p.latitude)) &&
+      Number.isFinite(Number(p.longitude)) &&
+      Number(p.latitude) >= -90 &&
+      Number(p.latitude) <= 90 &&
+      Number(p.longitude) >= -180 &&
+      Number(p.longitude) <= 180
+    )
+    .map(p => [
+      Number(p.latitude),
+      Number(p.longitude)
+    ]);
+
+  if (pontos.length < 2) return;
+
+  const id = String(entregadorID);
+
+  let trajeto = window.trajetosEntregadores[id];
+
+  // Usa a mesma cor do marcador do entregador
+  const marcador = window.marcadoresEntregadores[id];
+
+  const cor = marcador
+    ? marcador.options.fillColor
+    : '#765087';
+
+  if (!trajeto) {
+
+    trajeto = L.polyline(pontos, {
+      color: cor,
+      weight: 5,
+      opacity: 0.8,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(window.mapaLeaflet);
+
+    window.trajetosEntregadores[id] = trajeto;
+
+  } else {
+
+    trajeto.setLatLngs(pontos);
+
+  }
+}
+
+function centralizarEntregadoresMapa() {
+
+  if (!window.mapaLeaflet) return;
+
+  const camadas = [
+    ...Object.values(window.marcadoresEntregadores || {}),
+    ...Object.values(window.trajetosEntregadores || {})
+  ];
+
+  if (camadas.length === 0) {
+    window.mapaLeaflet.setView([-23.993, -46.256], 13);
+    return;
+  }
+
+  const grupo = L.featureGroup(camadas);
+  const limites = grupo.getBounds();
+
+  if (limites.isValid()) {
+    window.mapaLeaflet.fitBounds(limites, {
+      padding: [50, 50],
+      maxZoom: 16
+    });
+  }
 }
