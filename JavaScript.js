@@ -3249,6 +3249,31 @@ async function atualizarMapaEntregadores() {
     );
 
     if (!Array.isArray(entregadores)) return;
+const lista = document.getElementById('listaEntregadoresMapa');
+const status = document.getElementById('rastreamentoStatus');
+
+if (status) {
+  status.textContent = entregadores.length === 0
+    ? 'Nenhum entregador em rota no momento.'
+    : `${entregadores.length} entregador(es) em rota.`;
+}
+
+if (lista) {
+  lista.innerHTML = '';
+
+  if (entregadores.length === 0) {
+    lista.textContent = 'Nenhum entregador localizado.';
+  } else {
+    entregadores.forEach(entregador => {
+      const item = document.createElement('div');
+
+      item.textContent =
+        `${entregador.nome} • ${entregador.veiculo}`;
+
+      lista.appendChild(item);
+    });
+  }
+}
 
     const ativos = new Set();
 
