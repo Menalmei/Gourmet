@@ -3197,6 +3197,88 @@ function atualizarRotaFuturaEntregador(entregadorID, coordenadas) {
   rota.bringToFront();
 }
 
+function atualizarMarcadoresClientesRota(entregadorID, ordem) {
+
+  if (!window.mapaLeaflet) return;
+  if (!entregadorID || !Array.isArray(ordem)) return;
+
+  window.marcadoresClientesRotas =
+    window.marcadoresClientesRotas || {};
+
+  const id = String(entregadorID);
+
+  // Remover marcadores anteriores deste entregador
+  const anteriores = window.marcadoresClientesRotas[id] || [];
+
+  anteriores.forEach(marcador => {
+    window.mapaLeaflet.removeLayer(marcador);
+  });
+
+  const novos = [];
+
+  ordem.forEach((cliente, indice) => {
+
+    const latitude = Number(cliente.latitude);
+    const longitude = Number(cliente.longitude);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 || latitude > 90 ||
+      longitude < -180 || longitude > 180
+    ) {
+      return;
+    }
+
+    const numero = indice + 1;
+
+    const icone = L.divIcon({
+      className: '',
+      html: `
+        <div style="
+          width:32px;
+          height:32px;
+          border-radius:50%;
+          background:#E67E22;
+          border:3px solid #ffffff;
+          color:#ffffff;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          font-size:15px;
+          font-weight:800;
+          box-shadow:0 2px 8px rgba(0,0,0,0.4);
+        ">${numero}</div>
+      `,
+      iconSize: [38, 38],
+      iconAnchor: [19, 19],
+      popupAnchor: [0, -18]
+    });
+
+    const marcador = L.marker(
+      [latitude, longitude],
+      { icon: icone }
+    ).addTo(window.mapaLeaflet);
+
+    const popup = document.createElement('div');
+
+    const titulo = document.createElement('strong');
+    titulo.textContent = `Entrega ${numero}`;
+
+    const nome = document.createElement('div');
+    nome.textContent = cliente.cliente || 'Cliente';
+
+    popup.appendChild(titulo);
+    popup.appendChild(nome);
+
+    marcador.bindPopup(popup);
+
+    novos.push(marcador);
+  });
+
+  window.marcadoresClientesRotas[id] = novos;
+}
+
 function calcularDistanciaEntrePontos(lat1, lon1, lat2, lon2) {
 
   const raio = 6371000;
@@ -3299,6 +3381,11 @@ async function consultarRotasFuturasMapa(entregadores) {
         rota.entregadorID,
         rota.coordenadas
       );
+
+atualizarMarcadoresClientesRota(
+  rota.entregadorID,
+  rota.ordem
+);
     });
 
     // Guardar a posição e os destinos usados no cálculo
@@ -3527,6 +3614,16 @@ Object.keys(window.rotasFuturasEntregadores || {})
       );
 
       delete window.rotasFuturasEntregadores[id];
+
+// Remover marcadores dos clientes
+const marcadores =
+  window.marcadoresClientesRotas?.[id] || [];
+
+marcadores.forEach(marcador => {
+  window.mapaLeaflet.removeLayer(marcador);
+});
+
+delete window.marcadoresClientesRotas?.[id];
 
       delete window.ultimaConsultaRotaEntregadores[id];
 
