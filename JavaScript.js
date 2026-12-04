@@ -3139,6 +3139,201 @@ function atualizarMarcadorEntregador(entregador) {
 
 window.trajetosEntregadores = {};
 
+// ==========================================
+// ROTAS FUTURAS ATÉ OS CLIENTES
+// ==========================================
+
+window.rotasFuturasEntregadores = {};
+
+window.ultimaConsultaRotaEntregadores = {};
+
+window.consultasRotaEmAndamento = {};
+
+function atualizarRotaFuturaEntregador(entregadorID, coordenadas) {
+
+  if (!window.mapaLeaflet) return;
+  if (!entregadorID || !Array.isArray(coordenadas)) return;
+
+  const pontos = coordenadas
+    .filter(p =>
+      Array.isArray(p) &&
+      Number.isFinite(Number(p[0])) &&
+      Number.isFinite(Number(p[1])) &&
+      Number(p[0]) >= -90 &&
+      Number(p[0]) <= 90 &&
+      Number(p[1]) >= -180 &&
+      Number(p[1]) <= 180
+    )
+    .map(p => [
+      Number(p[0]),
+      Number(p[1])
+    ]);
+
+  if (pontos.length < 2) return;
+
+  const id = String(entregadorID);
+
+  let rota = window.rotasFuturasEntregadores[id];
+
+  if (!rota) {
+
+    rota = L.polyline(pontos, {
+      color: '#E67E22',
+      weight: 5,
+      opacity: 0.95,
+      dashArray: '10 8',
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(window.mapaLeaflet);
+
+    window.rotasFuturasEntregadores[id] = rota;
+
+  } else {
+
+    rota.setLatLngs(pontos);
+
+  }
+
+  rota.bringToFront();
+}
+
+function calcularDistanciaEntrePontos(lat1, lon1, lat2, lon2) {
+
+  const raio = 6371000;
+  const rad = valor => valor * Math.PI / 180;
+
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(lat1)) *
+    Math.cos(rad(lat2)) *
+    Math.sin(dLon / 2) ** 2;
+
+  return raio * 2 * Math.atan2(
+    Math.sqrt(a),
+    Math.sqrt(1 - a)
+  );
+}
+
+
+async function consultarRotasFuturasMapa(entregadores) {
+
+  if (!Array.isArray(entregadores)) return;
+  if (entregadores.length === 0) return;
+
+  if (window.consultaRotasFuturasEmAndamento) return;
+
+  const agora = Date.now();
+
+  // Intervalo mínimo entre consultas: 120 segundos
+  if (
+    agora - (window.ultimaConsultaRotaGeral || 0) < 120000
+  ) {
+    return;
+  }
+
+  let precisaAtualizar = false;
+
+  entregadores.forEach(entregador => {
+
+    if (!entregador.id) return;
+
+    const id = String(entregador.id);
+
+    const assinatura = (entregador.entregasAtivas || [])
+      .map(e => String(e.id))
+      .sort()
+      .join('|');
+
+    const anterior = window.ultimaConsultaRotaEntregadores[id];
+
+    if (!anterior) {
+      precisaAtualizar = true;
+      return;
+    }
+
+    if (anterior.assinatura !== assinatura) {
+      precisaAtualizar = true;
+      return;
+    }
+
+    const distancia = calcularDistanciaEntrePontos(
+      anterior.latitude,
+      anterior.longitude,
+      Number(entregador.latitude),
+      Number(entregador.longitude)
+    );
+
+    // Recalcular quando o entregador avançar pelo menos 100 metros
+    if (distancia >= 100) {
+      precisaAtualizar = true;
+    }
+  });
+
+  if (!precisaAtualizar) return;
+
+  window.consultaRotasFuturasEmAndamento = true;
+
+  try {
+
+    const resultado = await chamarServidor(
+      'apiObterRotasFuturas',
+      TOKEN
+    );
+
+    if (!Array.isArray(resultado)) return;
+
+    resultado.forEach(rota => {
+
+      if (rota.erro || !rota.entregadorID) {
+        console.warn(
+          '[ROTAS FUTURAS]',
+          rota.erro || 'Entregador não identificado'
+        );
+        return;
+      }
+
+      atualizarRotaFuturaEntregador(
+        rota.entregadorID,
+        rota.coordenadas
+      );
+    });
+
+    // Guardar a posição e os destinos usados no cálculo
+    entregadores.forEach(entregador => {
+
+      if (!entregador.id) return;
+
+      const id = String(entregador.id);
+
+      window.ultimaConsultaRotaEntregadores[id] = {
+        latitude: Number(entregador.latitude),
+        longitude: Number(entregador.longitude),
+        assinatura: (entregador.entregasAtivas || [])
+          .map(e => String(e.id))
+          .sort()
+          .join('|')
+      };
+    });
+
+    window.ultimaConsultaRotaGeral = Date.now();
+
+  } catch (erro) {
+
+    console.error(
+      '[ROTAS FUTURAS] Erro ao consultar:',
+      erro
+    );
+
+  } finally {
+
+    window.consultaRotasFuturasEmAndamento = false;
+
+  }
+}
+
 function atualizarTrajetoEntregador(entregadorID, coordenadas) {
 
   if (!window.mapaLeaflet) return;
@@ -3320,6 +3515,27 @@ if (lista) {
           delete window.trajetosEntregadores[id];
         }
       });
+
+// Remover rotas futuras de quem não está mais em rota
+Object.keys(window.rotasFuturasEntregadores || {})
+  .forEach(id => {
+
+    if (!ativos.has(id)) {
+
+      window.mapaLeaflet.removeLayer(
+        window.rotasFuturasEntregadores[id]
+      );
+
+      delete window.rotasFuturasEntregadores[id];
+
+      delete window.ultimaConsultaRotaEntregadores[id];
+
+      window.ultimaConsultaRotaGeral = 0;
+    }
+  });
+
+// Consultar rotas futuras sem bloquear a atualização do GPS
+consultarRotasFuturasMapa(entregadores);
 
   } catch (erro) {
 
