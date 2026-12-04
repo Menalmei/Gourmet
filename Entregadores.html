@@ -7,7 +7,11 @@
 
   <title>Menalmei Delivery</title>
 
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="stylesheet" href="Style.css">
+
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body>
@@ -98,6 +102,11 @@
         onclick="abrirAba('configuracoes',this)">
   Configurações
 </button>
+
+<button class="nav-button admin-only"
+        onclick="abrirAba('rastreamento',this)">
+  Rastreamento
+</button>
     </nav>
 
 <!-- NAVEGAÇÃO MOBILE -->
@@ -161,6 +170,11 @@
           onclick="abrirAba('configuracoes',this)">
     Configurações
   </button>
+
+<button class="mobile-more-button admin-only"
+        onclick="abrirAba('rastreamento',this)">
+  Rastreamento
+</button>
 
 </div>
 
@@ -534,13 +548,54 @@
 </section>
 
 
+<!-- RASTREAMENTO DOS ENTREGADORES -->
+<section id="rastreamento" class="tab-content hidden">
+
+  <div class="section-title">
+    <h2>Rastreamento</h2>
+    <p>Acompanhe a localização e os trajetos dos seus entregadores.</p>
+  </div>
+
+  <div class="panel rastreamento-panel">
+
+    <div class="rastreamento-cabecalho">
+      <div>
+        <h2>Mapa em tempo real</h2>
+        <p id="rastreamentoStatus">
+          Aguardando localização dos entregadores...
+        </p>
+      </div>
+    </div>
+
+    <div id="listaEntregadoresMapa"
+         class="lista-entregadores-mapa">
+
+      <div class="loading">
+        Nenhum entregador localizado.
+      </div>
+
+    </div>
+
+    <div id="mapaEntregadores"
+         class="mapa-entregadores">
+
+    </div>
+
+  </div>
+
+</section>
+
+
+
   </main>
 
   <footer>
     MENALMEI DELIVERY • Sistema de logística
   </footer>
 
-  <script src="JavaScript.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="JavaScript.js"></script>
 
 </body>
 </html>

@@ -1167,3 +1167,117 @@ footer {
     border-radius: 17px;
   }
 }
+
+
+/* =====================================
+   RASTREAMENTO DOS ENTREGADORES
+===================================== */
+
+.rastreamento-panel {
+  overflow: hidden;
+}
+
+.rastreamento-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.rastreamento-cabecalho h2 {
+  margin: 0 0 5px;
+}
+
+.rastreamento-cabecalho p {
+  margin: 0;
+  color: #888;
+  font-size: 13px;
+}
+
+.lista-entregadores-mapa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.entregador-mapa-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  background: #f7f5f2;
+  border: 1px solid #e8e2dc;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.entregador-mapa-item .indicador {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2e9d63;
+}
+
+.mapa-entregadores {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  min-height: 280px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #eeeae5;
+  border: 1px solid #e2ddd6;
+  z-index: 1;
+}
+
+/* MODO EXPANDIDO */
+
+.mapa-entregadores.expandido {
+  position: fixed;
+  inset: 12px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  z-index: 9999;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.65);
+}
+
+/* BOTÃO EXPANDIR */
+
+.botao-expandir-mapa {
+  position: absolute;
+  z-index: 1000;
+  top: 12px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: white;
+  color: #302820;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18);
+}
+
+/* CELULAR */
+
+@media (max-width: 600px) {
+
+  .mapa-entregadores {
+    height: 320px;
+  }
+
+  .mapa-entregadores.expandido {
+    inset: 6px;
+  }
+
+  .entregador-mapa-item {
+    flex: 1 1 100%;
+  }
+
+}
+

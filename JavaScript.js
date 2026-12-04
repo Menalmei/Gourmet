@@ -347,6 +347,19 @@ async function abrirAba(nome,botao) {
   await carregarEntregadores();
   await carregarEntregas();
   }
+if (nome === 'rastreamento') {
+
+  if (USUARIO.perfil !== 'admin') return;
+
+  setTimeout(() => {
+    inicializarMapaEntregadores();
+
+    if (window.mapaLeaflet) {
+      window.mapaLeaflet.invalidateSize();
+    }
+
+  }, 150);
+}
   if (nome==='fechamento') carregarFechamento();
   if (nome==='gerenciar') carregarGerenciamento();
   if (nome==='configuracoes') carregarConfiguracoes();
@@ -2923,3 +2936,63 @@ document.addEventListener('keydown', function(event) {
     fecharNovaEntrega();
   }
 });
+
+function inicializarMapaEntregadores() {
+
+  const container = document.getElementById('mapaEntregadores');
+
+  if (!container) return;
+
+  if (window.mapaLeaflet) {
+    window.mapaLeaflet.invalidateSize();
+    return;
+  }
+
+  window.mapaLeaflet = L.map(container).setView(
+    [-23.993, -46.256],
+    13
+  );
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(window.mapaLeaflet);
+
+  const botao = document.createElement('button');
+
+  botao.type = 'button';
+  botao.className = 'botao-expandir-mapa';
+  botao.innerHTML = '⛶';
+  botao.title = 'Expandir mapa';
+
+  botao.onclick = alternarExpandirMapa;
+
+  container.appendChild(botao);
+}
+
+
+function alternarExpandirMapa() {
+
+  const container = document.getElementById('mapaEntregadores');
+
+  if (!container) return;
+
+  container.classList.toggle('expandido');
+
+  const expandido = container.classList.contains('expandido');
+
+  const botao = container.querySelector('.botao-expandir-mapa');
+
+  if (botao) {
+    botao.innerHTML = expandido ? '✕' : '⛶';
+    botao.title = expandido
+      ? 'Fechar mapa ampliado'
+      : 'Expandir mapa';
+  }
+
+  setTimeout(() => {
+    if (window.mapaLeaflet) {
+      window.mapaLeaflet.invalidateSize();
+    }
+  }, 250);
+}
