@@ -351,11 +351,13 @@ if (nome === 'rastreamento') {
 
   if (USUARIO.perfil !== 'admin') return;
 
-  setTimeout(() => {
+  setTimeout(async () => {
+
     inicializarMapaEntregadores();
 
     if (window.mapaLeaflet) {
       window.mapaLeaflet.invalidateSize();
+      await atualizarMapaEntregadores();
     }
 
   }, 150);
@@ -2114,6 +2116,10 @@ console.log('[AUTO] Atualização executada. Aba ativa:', abaAtiva.id);
         await carregarFechamento();
       }
 
+if (abaAtiva.id === 'rastreamento') {
+  await atualizarMapaEntregadores();
+}
+
     } catch (erro) {
       console.error('Atualização automática:', erro);
     }
@@ -2652,6 +2658,7 @@ const botoesStatusHistorico =
 }
 
 
+
 async function alterarStatus(id, status) {
 
   const mensagem = status === 'Saiu para entrega'
@@ -2714,6 +2721,39 @@ async function alterarStatus(id, status) {
     await carregarEntregas();
     await atualizarPainel();
 
+    // VERIFICAR RASTREAMENTO NO CELULAR DO ENTREGADOR
+    if (
+      USUARIO?.perfil === 'courier' &&
+      window.Android
+    ) {
+
+      try {
+
+        const resultado = await chamarServidor(
+          'apiVerificarRastreamentoAtivo',
+          TOKEN
+        );
+
+        if (resultado.rastreamentoAtivo) {
+
+          window.Android.iniciarRastreamento(TOKEN);
+
+        } else {
+
+          window.Android.pararRastreamento();
+
+        }
+
+      } catch (erroGPS) {
+
+        console.error(
+          '[RASTREAMENTO] Erro ao verificar GPS:',
+          erroGPS
+        );
+
+      }
+    }
+
   } catch(e) {
 
     window.menalmeiAnimacaoEmAndamento = false;
@@ -2727,6 +2767,7 @@ async function alterarStatus(id, status) {
     ocultarNotificacaoStatus();
   }
 }
+
 
 
 
@@ -3172,5 +3213,99 @@ function centralizarEntregadoresMapa() {
       padding: [50, 50],
       maxZoom: 16
     });
+  }
+}
+
+// ==========================================
+// ATUALIZAÇÃO DO RASTREAMENTO EM TEMPO REAL
+// ==========================================
+
+// ==========================================
+// ATUALIZAÇÃO DO RASTREAMENTO
+// ==========================================
+
+let ultimaConsultaMapa = 0;
+let consultaMapaEmAndamento = false;
+
+async function atualizarMapaEntregadores() {
+
+  if (!TOKEN || !USUARIO) return;
+  if (USUARIO.perfil !== 'admin') return;
+  if (!window.mapaLeaflet) return;
+
+  const agora = Date.now();
+
+  if (consultaMapaEmAndamento) return;
+  if (agora - ultimaConsultaMapa < 10000) return;
+
+  consultaMapaEmAndamento = true;
+  ultimaConsultaMapa = agora;
+
+  try {
+
+    const entregadores = await chamarServidor(
+      'apiObterLocalizacoesAtivas',
+      TOKEN
+    );
+
+    if (!Array.isArray(entregadores)) return;
+
+    const ativos = new Set();
+
+    entregadores.forEach(entregador => {
+
+      if (!entregador.id) return;
+
+      const id = String(entregador.id);
+      ativos.add(id);
+
+      atualizarMarcadorEntregador(entregador);
+
+      atualizarTrajetoEntregador(
+        id,
+        entregador.trajeto
+      );
+
+    });
+
+    // Remover marcadores de quem não está mais em rota
+    Object.keys(window.marcadoresEntregadores || {})
+      .forEach(id => {
+
+        if (!ativos.has(id)) {
+
+          window.mapaLeaflet.removeLayer(
+            window.marcadoresEntregadores[id]
+          );
+
+          delete window.marcadoresEntregadores[id];
+        }
+      });
+
+    // Remover trajetos de quem não está mais em rota
+    Object.keys(window.trajetosEntregadores || {})
+      .forEach(id => {
+
+        if (!ativos.has(id)) {
+
+          window.mapaLeaflet.removeLayer(
+            window.trajetosEntregadores[id]
+          );
+
+          delete window.trajetosEntregadores[id];
+        }
+      });
+
+  } catch (erro) {
+
+    console.error(
+      '[RASTREAMENTO] Erro ao atualizar mapa:',
+      erro
+    );
+
+  } finally {
+
+    consultaMapaEmAndamento = false;
+
   }
 }
