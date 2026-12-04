@@ -3181,7 +3181,6 @@ function atualizarRotaFuturaEntregador(entregadorID, coordenadas) {
       color: '#E67E22',
       weight: 5,
       opacity: 0.95,
-      dashArray: '10 8',
       lineCap: 'round',
       lineJoin: 'round'
     }).addTo(window.mapaLeaflet);
