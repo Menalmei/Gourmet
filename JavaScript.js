@@ -3420,13 +3420,16 @@ atualizarMarcadoresClientesRota(
   }
 }
 
+
 function atualizarTrajetoEntregador(entregadorID, coordenadas) {
 
   if (!window.mapaLeaflet) return;
 
   if (!entregadorID || !Array.isArray(coordenadas)) return;
 
-  const pontos = coordenadas
+  const id = String(entregadorID);
+
+  const pontosValidos = coordenadas
     .filter(p =>
       Number.isFinite(Number(p.latitude)) &&
       Number.isFinite(Number(p.longitude)) &&
@@ -3435,18 +3438,74 @@ function atualizarTrajetoEntregador(entregadorID, coordenadas) {
       Number(p.longitude) >= -180 &&
       Number(p.longitude) <= 180
     )
-    .map(p => [
-      Number(p.latitude),
-      Number(p.longitude)
-    ]);
+    .map(p => ({
+      latitude: Number(p.latitude),
+      longitude: Number(p.longitude)
+    }));
 
-  if (pontos.length < 2) return;
+  // Calcular distância entre dois pontos em metros
+  function distanciaMetros(p1, p2) {
 
-  const id = String(entregadorID);
+    const R = 6371000;
+
+    const rad = valor => valor * Math.PI / 180;
+
+    const dLat = rad(p2.latitude - p1.latitude);
+    const dLon = rad(p2.longitude - p1.longitude);
+
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(rad(p1.latitude)) *
+      Math.cos(rad(p2.latitude)) *
+      Math.sin(dLon / 2) ** 2;
+
+    return R * 2 * Math.atan2(
+      Math.sqrt(a),
+      Math.sqrt(1 - a)
+    );
+  }
+
+  // Filtrar oscilações menores que 15 metros
+  const pontosFiltrados = [];
+
+  if (pontosValidos.length > 0) {
+
+    pontosFiltrados.push(pontosValidos[0]);
+
+    for (let i = 1; i < pontosValidos.length; i++) {
+
+      const ultimoAceito =
+        pontosFiltrados[pontosFiltrados.length - 1];
+
+      const distancia = distanciaMetros(
+        ultimoAceito,
+        pontosValidos[i]
+      );
+
+      if (distancia >= 15) {
+        pontosFiltrados.push(pontosValidos[i]);
+      }
+    }
+  }
+
+  const pontos = pontosFiltrados.map(p => [
+    p.latitude,
+    p.longitude
+  ]);
 
   let trajeto = window.trajetosEntregadores[id];
 
-  // Usa a mesma cor do marcador do entregador
+  // Menos de dois pontos: remover qualquer linha anterior
+  if (pontos.length < 2) {
+
+    if (trajeto) {
+      window.mapaLeaflet.removeLayer(trajeto);
+      delete window.trajetosEntregadores[id];
+    }
+
+    return;
+  }
+
   const marcador = window.marcadoresEntregadores[id];
 
   const cor = marcador
@@ -3471,6 +3530,7 @@ function atualizarTrajetoEntregador(entregadorID, coordenadas) {
 
   }
 }
+
 
 function centralizarEntregadoresMapa() {
 
