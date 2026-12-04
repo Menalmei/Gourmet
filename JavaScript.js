@@ -3482,7 +3482,7 @@ function atualizarTrajetoEntregador(entregadorID, coordenadas) {
         pontosValidos[i]
       );
 
-      if (distancia >= 15) {
+      if (distancia >= 50) {
         pontosFiltrados.push(pontosValidos[i]);
       }
     }
