@@ -2659,7 +2659,35 @@ const botoesStatusHistorico =
 
 
 
+
 async function alterarStatus(id, status) {
+
+  const ehEntregador = USUARIO?.perfil === 'courier';
+
+  const usaAndroidNativo =
+    ehEntregador &&
+    window.Android &&
+    typeof window.Android.iniciarRastreamento === 'function';
+
+  // Solicitar GPS do Safari imediatamente no clique
+  let permissaoGPSWeb = null;
+
+  if (
+    status === 'Saiu para entrega' &&
+    ehEntregador &&
+    !usaAndroidNativo
+  ) {
+
+    permissaoGPSWeb = solicitarPermissaoGPSWeb()
+      .then(position => ({
+        sucesso: true,
+        position: position
+      }))
+      .catch(erro => ({
+        sucesso: false,
+        erro: erro
+      }));
+  }
 
   const mensagem = status === 'Saiu para entrega'
     ? 'Atualizando pedido...'
@@ -2669,7 +2697,6 @@ async function alterarStatus(id, status) {
 
   try {
 
-    // BLOQUEAR ATUALIZAÇÕES AUTOMÁTICAS
     if (
       status === 'Saiu para entrega' ||
       status === 'Entregue'
@@ -2683,14 +2710,12 @@ async function alterarStatus(id, status) {
 
       let barra = null;
 
-      // ANIMAÇÃO: AGUARDANDO PARA EM ROTA
       if (status === 'Saiu para entrega') {
         barra = card?.querySelector(
           '.barra-progresso-segunda > div'
         );
       }
 
-      // ANIMAÇÃO: EM ROTA PARA ENTREGUE
       if (status === 'Entregue') {
         barra = card?.querySelector(
           '.barra-progresso-terceira > div'
@@ -2707,7 +2732,6 @@ async function alterarStatus(id, status) {
       }
     }
 
-    // ATUALIZAR STATUS NO SERVIDOR
     await chamarServidor(
       'apiAtualizarStatus',
       TOKEN,
@@ -2715,42 +2739,50 @@ async function alterarStatus(id, status) {
       status
     );
 
-    // LIBERAR ATUALIZAÇÕES AUTOMÁTICAS
     window.menalmeiAnimacaoEmAndamento = false;
 
     await carregarEntregas();
     await atualizarPainel();
 
-    // VERIFICAR RASTREAMENTO NO CELULAR DO ENTREGADOR
-    if (
-      USUARIO?.perfil === 'courier' &&
-      window.Android
-    ) {
+    // VERIFICAR RASTREAMENTO
+    if (ehEntregador) {
 
-      try {
+      const resultado = await chamarServidor(
+        'apiVerificarRastreamentoAtivo',
+        TOKEN
+      );
 
-        const resultado = await chamarServidor(
-          'apiVerificarRastreamentoAtivo',
-          TOKEN
-        );
+      if (resultado.rastreamentoAtivo) {
 
-        if (resultado.rastreamentoAtivo) {
+        if (usaAndroidNativo) {
 
           window.Android.iniciarRastreamento(TOKEN);
 
         } else {
 
-          window.Android.pararRastreamento();
+          // GPS pelo Safari ou navegador
+          if (permissaoGPSWeb) {
 
+            const permissao = await permissaoGPSWeb;
+
+            if (!permissao.sucesso) {
+              throw new Error(
+                'Não foi possível acessar sua localização. ' +
+                'Verifique a permissão de localização do navegador.'
+              );
+            }
+          }
+
+          iniciarRastreamentoWeb();
         }
 
-      } catch (erroGPS) {
+      } else {
 
-        console.error(
-          '[RASTREAMENTO] Erro ao verificar GPS:',
-          erroGPS
-        );
-
+        if (usaAndroidNativo) {
+          window.Android.pararRastreamento();
+        } else {
+          pararRastreamentoWeb();
+        }
       }
     }
 
@@ -2767,6 +2799,7 @@ async function alterarStatus(id, status) {
     ocultarNotificacaoStatus();
   }
 }
+
 
 
 
@@ -3705,4 +3738,125 @@ consultarRotasFuturasMapa(entregadores);
     consultaMapaEmAndamento = false;
 
   }
+}
+
+
+// ==========================================
+// RASTREAMENTO GPS PELO NAVEGADOR (iOS)
+// ==========================================
+
+window.menalmeiWatchGPS = null;
+
+function iniciarRastreamentoWeb() {
+
+  if (!navigator.geolocation) {
+    aviso('Este navegador não oferece suporte à localização.');
+    return;
+  }
+
+  if (!window.isSecureContext) {
+    aviso('O rastreamento GPS exige uma conexão segura HTTPS.');
+    return;
+  }
+
+  if (window.menalmeiWatchGPS !== null) {
+    return;
+  }
+
+  window.menalmeiWatchGPS = navigator.geolocation.watchPosition(
+
+    async function(posicao) {
+
+      try {
+
+        await chamarServidor(
+          'apiRegistrarLocalizacao',
+          TOKEN,
+          posicao.coords.latitude,
+          posicao.coords.longitude,
+          posicao.coords.accuracy
+        );
+
+      } catch (erro) {
+
+        console.error(
+          '[GPS WEB] Erro ao enviar localização:',
+          erro
+        );
+
+      }
+
+    },
+
+    function(erro) {
+
+      console.error('[GPS WEB] Erro de localização:', erro);
+
+      if (erro.code === 1) {
+        aviso('Permita o acesso à localização nas configurações do Safari.');
+      } else if (erro.code === 2) {
+        aviso('Não foi possível obter sua localização.');
+      } else if (erro.code === 3) {
+        console.warn('[GPS WEB] Tempo limite ao obter localização.');
+      }
+
+      pararRastreamentoWeb();
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 20000
+    }
+
+  );
+
+  console.log('[GPS WEB] Rastreamento iniciado.');
+}
+
+
+function pararRastreamentoWeb() {
+
+  if (window.menalmeiWatchGPS !== null) {
+
+    navigator.geolocation.clearWatch(
+      window.menalmeiWatchGPS
+    );
+
+    window.menalmeiWatchGPS = null;
+  }
+
+  console.log('[GPS WEB] Rastreamento encerrado.');
+}
+
+
+function solicitarPermissaoGPSWeb() {
+
+  return new Promise((resolve, reject) => {
+
+    if (!navigator.geolocation) {
+      reject(new Error('Localização não disponível neste navegador.'));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+
+      position => {
+        resolve(position);
+      },
+
+      erro => {
+        reject(erro);
+      },
+
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 20000
+      }
+
+    );
+
+  });
 }
