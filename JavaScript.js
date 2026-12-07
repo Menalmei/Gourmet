@@ -243,6 +243,11 @@ document.querySelectorAll('.admin-only')
     botao.style.display = admin ? '' : 'none';
   });
 
+document.querySelectorAll('.courier-only')
+  .forEach(botao => {
+    botao.style.display = admin ? 'none' : '';
+  });
+
   if (!admin) {
     document.querySelectorAll('.navigation button')[1]
       .textContent = 'Minhas entregas';
@@ -347,6 +352,15 @@ async function abrirAba(nome,botao) {
   await carregarEntregadores();
   await carregarEntregas();
   }
+
+if (nome === 'minhaRota') {
+
+  if (USUARIO.perfil !== 'courier') return;
+
+  await carregarMinhaRota();
+
+}
+
 if (nome === 'rastreamento') {
 
   if (USUARIO.perfil !== 'admin') return;
@@ -3011,6 +3025,259 @@ document.addEventListener('keydown', function(event) {
   }
 });
 
+function inicializarMapaMinhaRota() {
+
+  const container = document.getElementById('mapaMinhaRota');
+
+  if (!container) return;
+
+  if (window.mapaMinhaRotaLeaflet) {
+    window.mapaMinhaRotaLeaflet.invalidateSize();
+    return;
+  }
+
+  window.mapaMinhaRotaLeaflet = L.map(container).setView(
+    [-23.993, -46.256],
+    13
+  );
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(window.mapaMinhaRotaLeaflet);
+
+}
+
+async function carregarMinhaRota() {
+
+  const status = $('minhaRotaStatus');
+  const lista = $('listaMinhaRota');
+
+  status.textContent = 'Carregando sua rota...';
+  lista.innerHTML = '';
+
+  try {
+
+    const dados = await chamarServidor(
+      'apiObterMinhaRota',
+      TOKEN
+    );
+
+    window.dadosMinhaRota = dados;
+
+    inicializarMapaMinhaRota();
+    desenharMapaMinhaRota(dados);
+
+    if (!dados.entregasAtivas || dados.entregasAtivas.length === 0) {
+
+      status.textContent =
+        dados.mensagem || 'Você não possui entregas em rota.';
+
+      lista.innerHTML = '';
+      return;
+    }
+
+    if (!dados.rota || !Array.isArray(dados.rota.ordem)) {
+
+      status.textContent =
+        dados.mensagem || dados.erroRota ||
+        'Aguardando cálculo da melhor rota.';
+
+      lista.innerHTML = dados.entregasAtivas.map(e => `
+        <div class="delivery-card" style="padding:14px;margin-bottom:10px;">
+          <strong>${escapar(e.cliente)}</strong>
+          <div>${escapar(e.endereco)}</div>
+        </div>
+      `).join('');
+
+      return;
+    }
+
+    status.textContent =
+      `${dados.rota.ordem.length} entrega(s) na sua rota`;
+
+    lista.innerHTML = dados.rota.ordem.map((entrega, indice) => `
+      <div class="delivery-card" style="
+        padding:14px;
+        margin-bottom:10px;
+        border-left:5px solid #E67E22;
+      ">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="
+            width:32px;
+            height:32px;
+            border-radius:50%;
+            background:#E67E22;
+            color:white;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:800;
+          ">${indice + 1}</div>
+
+          <strong>${escapar(entrega.cliente)}</strong>
+        </div>
+
+        <div style="margin-top:10px;">
+          ${escapar(entrega.endereco)}
+        </div>
+      </div>
+    `).join('');
+
+  } catch (erro) {
+
+    console.error('Erro ao carregar minha rota:', erro);
+
+    status.textContent =
+      erro.message || 'Não foi possível carregar sua rota.';
+
+    lista.innerHTML = '';
+
+  }
+
+}
+
+function desenharMapaMinhaRota(dados) {
+
+  const mapa = window.mapaMinhaRotaLeaflet;
+
+  if (!mapa) return;
+
+  // Limpar desenho anterior
+  if (window.camadasMinhaRota) {
+    mapa.removeLayer(window.camadasMinhaRota);
+  }
+
+  window.camadasMinhaRota = L.layerGroup().addTo(mapa);
+
+  const pontos = [];
+
+  // Posição atual do entregador
+  if (
+    Number.isFinite(Number(dados.latitude)) &&
+    Number.isFinite(Number(dados.longitude))
+  ) {
+
+    const atual = [
+      Number(dados.latitude),
+      Number(dados.longitude)
+    ];
+
+    pontos.push(atual);
+
+    L.circleMarker(atual, {
+      radius: 10,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#765087',
+      fillOpacity: 1
+    })
+    .bindPopup('Sua localização')
+    .addTo(window.camadasMinhaRota);
+
+  }
+
+  // Caminho calculado
+  const coordenadas = dados.rota?.coordenadas;
+
+  if (Array.isArray(coordenadas) && coordenadas.length > 1) {
+
+    const caminho = coordenadas
+      .filter(p =>
+        Array.isArray(p) &&
+        Number.isFinite(Number(p[0])) &&
+        Number.isFinite(Number(p[1]))
+      )
+      .map(p => [Number(p[0]), Number(p[1])]);
+
+    if (caminho.length > 1) {
+
+      L.polyline(caminho, {
+        color: '#E67E22',
+        weight: 6,
+        opacity: 0.9,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(window.camadasMinhaRota);
+
+      pontos.push(...caminho);
+
+    }
+
+  }
+
+  // Entregas numeradas na ordem otimizada
+  const ordem = dados.rota?.ordem || [];
+
+  ordem.forEach((entrega, indice) => {
+
+    const latitude = Number(entrega.latitude);
+    const longitude = Number(entrega.longitude);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) return;
+
+    const posicao = [latitude, longitude];
+
+    pontos.push(posicao);
+
+    const icone = L.divIcon({
+      className: '',
+      html: `
+        <div style="
+          width:32px;
+          height:32px;
+          border-radius:50%;
+          background:#E67E22;
+          border:3px solid white;
+          color:white;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          font-size:15px;
+          font-weight:800;
+          box-shadow:0 2px 8px rgba(0,0,0,.4);
+        ">${indice + 1}</div>
+      `,
+      iconSize: [38, 38],
+      iconAnchor: [19, 19]
+    });
+
+    const marcador = L.marker(posicao, {
+      icon: icone
+    }).addTo(window.camadasMinhaRota);
+
+    const popup = document.createElement('div');
+
+    const titulo = document.createElement('strong');
+    titulo.textContent = `Entrega ${indice + 1}`;
+
+    const cliente = document.createElement('div');
+    cliente.textContent = entrega.cliente || 'Cliente';
+
+    popup.appendChild(titulo);
+    popup.appendChild(cliente);
+
+    marcador.bindPopup(popup);
+
+  });
+
+  // Enquadrar todos os pontos no mapa
+  if (pontos.length > 0) {
+
+    mapa.fitBounds(pontos, {
+      padding: [30, 30],
+      maxZoom: 16
+    });
+
+  }
+
+  setTimeout(() => mapa.invalidateSize(), 150);
+
+}
+
 function inicializarMapaEntregadores() {
 
   const container = document.getElementById('mapaEntregadores');
@@ -3515,7 +3782,7 @@ function atualizarTrajetoEntregador(entregadorID, coordenadas) {
         pontosValidos[i]
       );
 
-      if (distancia >= 50) {
+      if (distancia >= 25) {
         pontosFiltrados.push(pontosValidos[i]);
       }
     }

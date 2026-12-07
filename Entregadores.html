@@ -87,6 +87,11 @@
               onclick="abrirAba('entregas',this)">
         Entregas
       </button>
+      
+      <button class="nav-button courier-only"
+              onclick="abrirAba('minhaRota',this)">
+        Minha rota
+      </button>
 
       <button class="nav-button"
               onclick="abrirAba('fechamento',this)">
@@ -141,6 +146,13 @@
     </svg>
   </span>
   <span>Entregas</span>
+</button>
+
+<button class="mobile-nav-button courier-only"
+        onclick="abrirAba('minhaRota',this)"
+        data-aba="minhaRota">
+  <span class="mobile-nav-icon">🗺️</span>
+  <span>Minha rota</span>
 </button>
 
 
@@ -547,6 +559,30 @@
 
 </section>
 
+<!-- MINHA ROTA DO ENTREGADOR -->
+<section id="minhaRota" class="tab-content hidden">
+
+  <div class="section-title">
+    <h2>Minha rota</h2>
+    <p>Acompanhe suas entregas e veja a melhor sequência para realizá-las.</p>
+  </div>
+
+  <div class="panel">
+
+    <div id="minhaRotaStatus" class="loading">
+      Carregando suas entregas...
+    </div>
+
+    <div id="mapaMinhaRota"
+         style="width:100%;height:350px;border-radius:14px;margin-top:15px;">
+    </div>
+
+    <div id="listaMinhaRota" style="margin-top:20px;">
+    </div>
+
+  </div>
+
+</section>
 
 <!-- RASTREAMENTO DOS ENTREGADORES -->
 <section id="rastreamento" class="tab-content hidden">
