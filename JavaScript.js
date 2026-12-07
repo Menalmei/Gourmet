@@ -3133,6 +3133,22 @@ async function carregarMinhaRota() {
         <div style="margin-top:10px;">
           ${escapar(entrega.endereco)}
         </div>
+<button
+  onclick="abrirEntregaNoMaps('${encodeURIComponent(entrega.endereco).replace(/'/g, '%27')}')"
+  style="
+    margin-top:12px;
+    width:100%;
+    padding:11px;
+    border:0;
+    border-radius:10px;
+    background:#765087;
+    color:white;
+    font-weight:700;
+    cursor:pointer;
+  ">
+  🗺️ Abrir Rota no Maps
+</button>
+
       </div>
     `).join('');
 
@@ -3184,6 +3200,13 @@ async function verificarAtualizacaoMinhaRota() {
   } finally {
     window.verificacaoMinhaRotaEmAndamento = false;
   }
+}
+
+function abrirEntregaNoMaps(enderecoCodificado) {
+  const url = 'https://www.google.com/maps/dir/?api=1&destination='
+    + enderecoCodificado;
+
+  window.open(url, '_blank');
 }
 
 function desenharMapaMinhaRota(dados) {
