@@ -12,6 +12,10 @@ let intervaloAtualizacao = null;
 let TODOS_ENTREGADORES = [];
 let categoriaEntregaAtiva = 'aguardando';
 
+window.assinaturaMinhaRota = null;
+window.verificacaoMinhaRotaEmAndamento = false;
+window.ultimaVerificacaoMinhaRota = 0;
+
 const $ = id => document.getElementById(id);
 
 
@@ -2134,6 +2138,9 @@ if (abaAtiva.id === 'rastreamento') {
   await atualizarMapaEntregadores();
 }
 
+if (abaAtiva.id === 'minhaRota') {
+  await verificarAtualizacaoMinhaRota();
+}
     } catch (erro) {
       console.error('Atualização automática:', erro);
     }
@@ -3065,6 +3072,11 @@ async function carregarMinhaRota() {
 
     window.dadosMinhaRota = dados;
 
+    window.assinaturaMinhaRota = (dados.entregasAtivas || [])
+  .map(e => String(e.id))
+  .sort()
+  .join('|');
+
     inicializarMapaMinhaRota();
     desenharMapaMinhaRota(dados);
 
@@ -3135,6 +3147,43 @@ async function carregarMinhaRota() {
 
   }
 
+}
+
+async function verificarAtualizacaoMinhaRota() {
+
+  if (!TOKEN || !USUARIO || USUARIO.perfil !== 'courier') return;
+
+  const abaAtiva = document.querySelector('.tab-content:not(.hidden)');
+  if (!abaAtiva || abaAtiva.id !== 'minhaRota') return;
+
+  const agora = Date.now();
+
+  if (window.verificacaoMinhaRotaEmAndamento) return;
+  if (agora - window.ultimaVerificacaoMinhaRota < 10000) return;
+
+  window.ultimaVerificacaoMinhaRota = agora;
+  window.verificacaoMinhaRotaEmAndamento = true;
+
+  try {
+    const dados = await chamarServidor('apiVerificarMinhaRota', TOKEN);
+    const novaAssinatura = String(dados.assinatura || '');
+
+    if (window.assinaturaMinhaRota === null) {
+      window.assinaturaMinhaRota = novaAssinatura;
+      return;
+    }
+
+    if (novaAssinatura !== window.assinaturaMinhaRota) {
+      console.log('[ROTA] Alteração detectada. Atualizando sua rota...');
+      await carregarMinhaRota();
+    }
+
+  } catch (erro) {
+    console.error('[ROTA] Erro ao verificar atualizações:', erro);
+
+  } finally {
+    window.verificacaoMinhaRotaEmAndamento = false;
+  }
 }
 
 function desenharMapaMinhaRota(dados) {
