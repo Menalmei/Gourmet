@@ -1775,18 +1775,19 @@ function compartilharWhatsApp(telefone, mensagem) {
 
 async function atualizarPainel() {
   try {
-    const resumo = await chamarServidor(
-      'apiResumo', TOKEN
-    );
+
+    const [resumo, entregas] = await Promise.all([
+      chamarServidor('apiResumo', TOKEN),
+
+      USUARIO.perfil === 'admin'
+        ? chamarServidor('apiListarEntregas', TOKEN)
+        : Promise.resolve([])
+    ]);
 
     $('totalEntregas').textContent = resumo.total;
     $('aguardando').textContent = resumo.aguardando;
     $('emRota').textContent = resumo.emRota;
     $('totalTaxas').textContent = moeda(resumo.taxas);
-
-    const entregas = await chamarServidor(
-      'apiListarEntregas', TOKEN
-    );
 
     const cards = $('courierGrid');
 
