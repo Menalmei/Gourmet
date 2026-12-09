@@ -2103,6 +2103,7 @@ await atualizarPainel();
 
 
 
+
 function iniciarAtualizacaoAutomatica() {
 
   if (intervaloAtualizacao) {
@@ -2113,40 +2114,54 @@ function iniciarAtualizacaoAutomatica() {
 
     if (!TOKEN || !USUARIO) return;
 
+    // Impede atualizações simultâneas
+    if (window.atualizacaoAutomaticaEmAndamento) return;
+
     const abaAtiva = document.querySelector(
       '.tab-content:not(.hidden)'
     );
 
     if (!abaAtiva) return;
-console.log('[AUTO] Atualização executada. Aba ativa:', abaAtiva.id);
+
+    window.atualizacaoAutomaticaEmAndamento = true;
 
     try {
+
       if (abaAtiva.id === 'inicio') {
         await atualizarPainel();
       }
 
       if (abaAtiva.id === 'entregas') {
-  await carregarEntregas();
-  await atualizarPainel();
-}
+        await carregarEntregas();
+        await atualizarPainel();
+      }
 
       if (abaAtiva.id === 'fechamento') {
         await carregarFechamento();
       }
 
-if (abaAtiva.id === 'rastreamento') {
-  await atualizarMapaEntregadores();
-}
+      if (abaAtiva.id === 'rastreamento') {
+        await atualizarMapaEntregadores();
+      }
 
-if (abaAtiva.id === 'minhaRota') {
-  await verificarAtualizacaoMinhaRota();
-}
+      if (abaAtiva.id === 'minhaRota') {
+        await verificarAtualizacaoMinhaRota();
+      }
+
     } catch (erro) {
+
       console.error('Atualização automática:', erro);
+
+    } finally {
+
+      window.atualizacaoAutomaticaEmAndamento = false;
+
     }
 
-  }, 2000);
+  }, 5000);
+
 }
+
 
 
 async function carregarGerenciamento() {
@@ -4086,6 +4101,7 @@ consultarRotasFuturasMapa(entregadores);
 
 window.menalmeiWatchGPS = null;
 
+
 function iniciarRastreamentoWeb() {
 
   if (!navigator.geolocation) {
@@ -4102,9 +4118,21 @@ function iniciarRastreamentoWeb() {
     return;
   }
 
+  window.menalmeiUltimoEnvioGPS = 0;
+  window.menalmeiEnvioGPSEmAndamento = false;
+
   window.menalmeiWatchGPS = navigator.geolocation.watchPosition(
 
     async function(posicao) {
+
+      const agora = Date.now();
+
+      if (window.menalmeiEnvioGPSEmAndamento) return;
+
+      if (agora - window.menalmeiUltimoEnvioGPS < 10000) return;
+
+      window.menalmeiEnvioGPSEmAndamento = true;
+      window.menalmeiUltimoEnvioGPS = agora;
 
       try {
 
@@ -4122,6 +4150,10 @@ function iniciarRastreamentoWeb() {
           '[GPS WEB] Erro ao enviar localização:',
           erro
         );
+
+      } finally {
+
+        window.menalmeiEnvioGPSEmAndamento = false;
 
       }
 
@@ -4153,6 +4185,7 @@ function iniciarRastreamentoWeb() {
 
   console.log('[GPS WEB] Rastreamento iniciado.');
 }
+
 
 
 function pararRastreamentoWeb() {
