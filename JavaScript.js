@@ -2133,7 +2133,6 @@ function iniciarAtualizacaoAutomatica() {
 
       if (abaAtiva.id === 'entregas') {
         await carregarEntregas();
-        await atualizarPainel();
       }
 
       if (abaAtiva.id === 'fechamento') {
